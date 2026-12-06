@@ -10,6 +10,7 @@ Use the supplied animation-pilot canvas in `template/04-workflow/workflow-map.ht
 
 As soon as you report a workflow, save the populated canvas at `04-workflow/workflow-map.html` in the extraction project. Build it from the current decision records and handoffs. Mark the first map as a draft while review is pending. Refresh it when the extraction changes.
 
+- On each card, group decision rows under **Unanswered** (blue, open circle) and **Answered** (neutral, checked), with counts. Populate the decision node’s `answer` with the recorded answer for this run. An absent or blank answer stays unanswered. Keep teaching criteria and source examples in the decision record.
 - Show the starting input, each consequential decision as a question, and the endpoint with its acceptance check. Use directed connectors labelled with the outcome that takes the reader down each branch. Show where paths rejoin, return for revision, stop, or hand work to another workflow.
 - Let the reader select a decision to see its ID, the cue or criterion that settles it, and the linked record or source passage. Mark an unknown route at the decision where evidence runs out.
 - Before presenting, open the HTML at sidebar width. Trace a route from input to endpoint, check each recorded decision against the canvas, and follow the alternative routes to their destinations. Keep labels legible and allow scrolling where the graph exceeds the pane.

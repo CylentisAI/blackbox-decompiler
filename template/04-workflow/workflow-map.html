@@ -38,7 +38,7 @@ header select{max-width:42vw;background:var(--paper);color:var(--muted);border:1
 <header><div><small id="status"></small><h1></h1></div><select aria-label="Jump to workflow"></select></header>
 <main tabindex="0" aria-label="Scrollable workflow canvas"><div id="rail"></div></main>
 <dialog aria-labelledby="reading-title"><div class="meta"><span id="reading-status"></span><button id="close" autofocus>Close</button></div><h2 id="reading-title"></h2><p id="reading-text"></p><div id="sources"></div><div class="routes"></div></dialog>
-<script type="application/json" id="workflow-data">{"title": "Workflow map", "status": "Draft", "groups": [{"key": "stage", "title": "Stage name", "inp": "Starting input", "deliver": "Deliverable", "accept": "Acceptance check", "nodes": {"in": {"edges": [["Begin", "D001"]]}, "D001": {"edges": [["Pass", "end"], ["Revise", "in"]]}, "end": {"edges": []}}}], "records": {"D001": {"title": "Which decision changes the next action?", "criterion": "Decision criterion", "link": "../03-decisions/decision-template.md", "source": []}}}</script>
+<script type="application/json" id="workflow-data">{"title": "Workflow map", "status": "Draft", "groups": [{"key": "stage", "title": "Stage name", "inp": "Starting input", "deliver": "Deliverable", "accept": "Acceptance check", "nodes": {"in": {"edges": [["Begin", "D000"]]}, "D001": {"edges": [["Pass", "end"], ["Revise", "in"]]}, "end": {"edges": []}, "D000": {"edges": [["Review draft", "D001"]], "answer": "The editor reviews the draft."}}}], "records": {"D001": {"title": "Is the draft ready to release?", "criterion": "Check the draft against the agreed acceptance criteria.", "link": "../03-decisions/decision-template.md", "source": []}, "D000": {"title": "Who reviews the draft?", "criterion": "Identify the reviewer responsible for the deliverable.", "link": "../03-decisions/decision-template.md", "source": []}}}</script>
 <script>
 const q = selector => document.querySelector(selector);
 const model = JSON.parse(q('#workflow-data').textContent);
@@ -66,10 +66,14 @@ function locate(group) {
   setPosition(24-card.offsetLeft, 32);
   picker.value = group.key;
 }
+function answer(group, id) {
+  return group.nodes[id].answer?.trim() || '';
+}
 function inspect(group, id) {
   q('#reading-status').textContent = group.title + (records[id] ? ' · ' + id : '');
   q('#reading-title').textContent = label(group, id);
-  q('#reading-text').textContent = description(group, id);
+  const response = answer(group, id);
+  q('#reading-text').textContent = response ? response + '\n\nDecision criterion\n' + description(group, id) : description(group, id);
   const sources = q('#sources'), routes = q('.routes');
   sources.replaceChildren(); routes.replaceChildren();
   const record = records[id];
@@ -92,9 +96,11 @@ function inspect(group, id) {
 }
 function row(group, id) {
   const item = node('li'), button = node('button','','item'), body = node('span');
-  const mark = node('span','','mark');
+  const response = answer(group, id);
+  const mark = node('span',response ? '✓' : '',response ? 'mark done' : 'mark');
+  if (!records[id]) mark.style.visibility = 'hidden';
   mark.setAttribute('aria-hidden','true');
-  body.append(node('strong',label(group,id)), node('span',description(group,id),'preview'));
+  body.append(node('strong',label(group,id)), node('span',response || description(group,id),'preview'));
   button.append(mark, body, node('span','›','arrow'));
   button.setAttribute('aria-haspopup','dialog');
   button.onclick = () => inspect(group, id);
@@ -111,11 +117,18 @@ groups.forEach((group, index) => {
   const meta = node('div','','meta');
   meta.append(node('span','Stage ' + (index+1)), node('span', model.status));
   const decisions = Object.keys(group.nodes).filter(id => records[id]);
-  const list = node('ul');
-  list.append(...decisions.map(id => row(group,id)));
   const input = node('ul'), output = node('ul');
   input.append(row(group,'in')); output.append(row(group,'end'));
-  card.append(meta,node('h2',group.title),input,node('h3','Decisions · ' + decisions.length),list,node('h3','Endpoint'),output);
+  card.append(meta,node('h2',group.title),input);
+  for (const answered of [false, true]) {
+    const ids = decisions.filter(id => Boolean(answer(group,id)) === answered);
+    const section = node('section','',answered ? 'answered' : 'outstanding');
+    const list = node('ul');
+    list.append(...ids.map(id => row(group,id)));
+    section.append(node('h3',(answered ? 'Answered' : 'Unanswered') + ' · ' + ids.length),list);
+    card.append(section);
+  }
+  card.append(node('h3','Endpoint'),output);
   rail.append(card);
   picker.add(new Option(group.title,group.key));
 });
