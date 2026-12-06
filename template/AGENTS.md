@@ -4,9 +4,11 @@ Open STATUS.md. Confirm the intended output and scope with the owner. Work in th
 
 ## Show the workflow at discovery
 
-If the owner names a workflow (for example, producing a static ad), read the sources through that lens. Identify the starting input, the intended deliverable and the choices that change how someone gets there. For open-ended discovery, do this for each workflow you identify. When several workflows emerge, give the reader a workflow selector or an overview that opens each individual map.
+If the owner names a workflow (for example, producing a static ad), read the sources through that lens. Identify the starting input, the intended deliverable and the choices that change how someone gets there. For open-ended discovery, do this for each workflow you identify. When several workflows emerge, show all workflows together on the horizontal rail, with a jump control for locating individual cards.
 
-As soon as you report a workflow, save a self-contained HTML node canvas at `04-workflow/workflow-map.html` in the extraction project. Build it from the current decision records and handoffs. Mark the first map as a draft while review is pending. Refresh it when the extraction changes.
+Use the supplied animation-pilot canvas in `template/04-workflow/workflow-map.html` from the method repository. Copy its HTML into the case and replace the example in its `workflow-data` JSON block with the extracted stages, decisions, sources and routes. Preserve its dark dotted field, horizontal panning, connected stage cards, compact decision rows and click-to-open detail dialog at desktop and sidebar widths. Each card represents a stage or a whole workflow when presenting several workflows. With a single workflow, use its actual stages. Ask the owner if the intended reference is unclear.
+
+As soon as you report a workflow, save the populated canvas at `04-workflow/workflow-map.html` in the extraction project. Build it from the current decision records and handoffs. Mark the first map as a draft while review is pending. Refresh it when the extraction changes.
 
 - Show the starting input, each consequential decision as a question, and the endpoint with its acceptance check. Use directed connectors labelled with the outcome that takes the reader down each branch. Show where paths rejoin, return for revision, stop, or hand work to another workflow.
 - Let the reader select a decision to see its ID, the cue or criterion that settles it, and the linked record or source passage. Mark an unknown route at the decision where evidence runs out.

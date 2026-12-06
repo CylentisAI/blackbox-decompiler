@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workflow map</title>
+<style>
+:root{color-scheme:dark;--paper:#373c44;--field:#2d3137;--ink:#f3f5f8;--muted:#c0cad6;--line:#64707e;--blue:#9bccfc;--grid:#454b54}
+:root.light{color-scheme:light;--paper:#fff;--field:#f5f7fa;--ink:#222b36;--muted:#536171;--line:#bfccd8;--blue:#1763a6;--grid:#ced7e0}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:var(--ink);background:var(--field);height:100dvh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 22px;background:var(--paper);border-bottom:1px solid var(--line)}
+small,.meta,.answer{color:var(--muted)}h1,h2,h3,p{margin:0}h1,h2{font-size:22px;letter-spacing:-.035em}h3{font-size:14px;margin:18px 0 8px}
+button{font:inherit;color:var(--blue);background:transparent;border:0;cursor:pointer}
+main{position:relative;overflow:clip;touch-action:none;overscroll-behavior:none;flex:1;min-height:0;background-image:radial-gradient(var(--grid) 1px,transparent 1px);background-size:16px 16px;cursor:grab}
+main.drag{cursor:grabbing;user-select:none}
+#rail{position:absolute;left:0;top:0;display:flex;align-items:flex-start;gap:38px;width:max-content;padding:0}
+article{position:relative;width:clamp(235px,calc(100vw - 52px),365px);padding:18px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 10px #151a2110;overflow-wrap:anywhere}
+article:not(:last-child):after{content:"";position:absolute;top:35px;left:100%;width:40px;height:2px;background:var(--line)}
+article:not(:first-child):before{content:"";position:absolute;top:32px;left:-5px;width:7px;height:7px;background:var(--paper);border:1px solid var(--line);border-radius:50%;z-index:1}
+.active{border-color:var(--blue)}.active .meta{color:var(--blue)}.locked{width:208px;background:var(--field);border-style:dashed;box-shadow:none}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:12px}h2{margin:4px 0 12px}.bone{display:block;width:72%;height:5px;margin:12px 0;background:var(--line);opacity:.35;border-radius:4px}.bone:last-child{width:45%}
+ul{list-style:none;padding:0;margin:0}li{margin:8px 0}
+.mark{display:grid;place-items:center;border:1.5px solid var(--blue);width:15px;height:15px;border-radius:50%;margin-top:4px;font-size:11px;line-height:1}.done{background:var(--blue);color:var(--paper)}.answer{white-space:pre-line;font-size:14px;margin-top:2px}
+#error:empty{display:none}#error{margin:0;padding:6px 22px;background:var(--paper)}
+.item{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:9px;align-items:start;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:9px;background:color-mix(in srgb,var(--paper),var(--ink) 4%);color:var(--ink);text-align:left}
+.item:hover{background:color-mix(in srgb,var(--paper),var(--blue) 12%)}
+.outstanding .item{background:light-dark(#deedff,#294968)}
+.outstanding .item:hover{background:light-dark(#d1e5ff,#305679)}
+.outstanding .item strong{display:block}
+.item:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.item strong,.preview{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}.item strong{-webkit-line-clamp:2;font-weight:550}.preview{-webkit-line-clamp:1;color:var(--muted);font-size:13px}.arrow{color:var(--blue);font-size:18px}
+dialog{width:min(520px,calc(100vw - 32px));max-height:82dvh;overflow:auto;overscroll-behavior:contain;padding:20px;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:var(--paper);box-shadow:0 16px 60px #1115}
+dialog::backdrop{background:#11182080}dialog .meta{align-items:center}dialog h2{margin:10px 0}#reading-text{white-space:pre-wrap;overflow-wrap:anywhere}#reading-next{color:var(--muted);margin-top:14px}#reading-next:empty{display:none}
+video{width:100%;aspect-ratio:16/9;display:block;background:#142e3a;border-radius:8px}
+article.with-studies{width:min(650px,calc(100vw - 52px))}.studies{display:grid;grid-template-columns:1fr 1fr;gap:10px}.studies figure{margin:0;min-width:0}.studies figcaption{margin:4px 0;color:var(--muted);font-size:13px}.with-studies>video{max-width:365px}
+
+.routes{display:grid;gap:6px;margin-top:12px}.routes button{text-align:left;padding:6px 0}
+dialog a{display:block;color:var(--blue);margin-top:8px}
+article:not(.connected):after{display:none}
+header select{max-width:42vw;background:var(--paper);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:6px}
+</style></head><body>
+<header><div><small id="status"></small><h1></h1></div><select aria-label="Jump to workflow"></select></header>
+<main tabindex="0" aria-label="Scrollable workflow canvas"><div id="rail"></div></main>
+<dialog aria-labelledby="reading-title"><div class="meta"><span id="reading-status"></span><button id="close" autofocus>Close</button></div><h2 id="reading-title"></h2><p id="reading-text"></p><div id="sources"></div><div class="routes"></div></dialog>
+<script type="application/json" id="workflow-data">{"title": "Workflow map", "status": "Draft", "groups": [{"key": "stage", "title": "Stage name", "inp": "Starting input", "deliver": "Deliverable", "accept": "Acceptance check", "nodes": {"in": {"edges": [["Begin", "D001"]]}, "D001": {"edges": [["Pass", "end"], ["Revise", "in"]]}, "end": {"edges": []}}}], "records": {"D001": {"title": "Which decision changes the next action?", "criterion": "Decision criterion", "link": "../03-decisions/decision-template.md", "source": []}}}</script>
+<script>
+const q = selector => document.querySelector(selector);
+const model = JSON.parse(q('#workflow-data').textContent);
+const {groups, records} = model;
+const field = q('main'), rail = q('#rail'), reader = q('dialog'), picker = q('select');
+function node(tag, text='', cls='') {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  el.className = cls;
+  return el;
+}
+const byKey = new Map(groups.map(group => [group.key, group]));
+function label(group, id) {
+  if (id === 'in') return 'Starting input';
+  if (id === 'end') return group.deliver;
+  return records[id]?.title || group.nodes[id].desc;
+}
+function description(group, id) {
+  if (id === 'in') return group.inp;
+  if (id === 'end') return group.accept;
+  return records[id]?.criterion || group.nodes[id].desc;
+}
+function locate(group) {
+  const card = document.getElementById('stage-' + group.key);
+  setPosition(24-card.offsetLeft, 32);
+  picker.value = group.key;
+}
+function inspect(group, id) {
+  q('#reading-status').textContent = group.title + (records[id] ? ' · ' + id : '');
+  q('#reading-title').textContent = label(group, id);
+  q('#reading-text').textContent = description(group, id);
+  const sources = q('#sources'), routes = q('.routes');
+  sources.replaceChildren(); routes.replaceChildren();
+  const record = records[id];
+  if (record) {
+    for (const [name, href] of [['Open decision record', record.link], ...record.source]) {
+      const link = node('a', name); link.href = href; sources.append(link);
+    }
+  }
+  for (const [outcome, target] of group.nodes[id].edges) {
+    const [key, next] = target.includes('.') ? target.split('.') : [group.key, target];
+    const destination = byKey.get(key);
+    const name = (destination === group ? '' : destination.title + ' · ') + label(destination, next);
+    const button = node('button', outcome + ' → ' + name);
+    button.onclick = () => { locate(destination); inspect(destination, next); };
+    routes.append(button);
+  }
+  if (!reader.open) reader.showModal();
+  reader.scrollTop = 0;
+  q('#close').focus();
+}
+function row(group, id) {
+  const item = node('li'), button = node('button','','item'), body = node('span');
+  const mark = node('span','','mark');
+  mark.setAttribute('aria-hidden','true');
+  body.append(node('strong',label(group,id)), node('span',description(group,id),'preview'));
+  button.append(mark, body, node('span','›','arrow'));
+  button.setAttribute('aria-haspopup','dialog');
+  button.onclick = () => inspect(group, id);
+  item.append(button);
+  return item;
+}
+q('h1').textContent = document.title = model.title;
+q('#status').textContent = model.status;
+groups.forEach((group, index) => {
+  const card = node('article');
+  card.id = 'stage-' + group.key;
+  const nextKey = groups[index+1]?.key;
+  if (nextKey && Object.values(group.nodes).some(n => n.edges.some(([,to]) => to.startsWith(nextKey+'.')))) card.classList.add('connected');
+  const meta = node('div','','meta');
+  meta.append(node('span','Stage ' + (index+1)), node('span', model.status));
+  const decisions = Object.keys(group.nodes).filter(id => records[id]);
+  const list = node('ul');
+  list.append(...decisions.map(id => row(group,id)));
+  const input = node('ul'), output = node('ul');
+  input.append(row(group,'in')); output.append(row(group,'end'));
+  card.append(meta,node('h2',group.title),input,node('h3','Decisions · ' + decisions.length),list,node('h3','Endpoint'),output);
+  rail.append(card);
+  picker.add(new Option(group.title,group.key));
+});
+picker.onchange = () => locate(byKey.get(picker.value));
+q('#close').onclick = () => reader.close();
+let x=0, y=0, drag=null;
+function setPosition(left,top){
+ x=left; y=top;
+ rail.style.transform=`translate(${x}px,${y}px)`;
+ field.style.backgroundPosition=`${x%16}px ${y%16}px`;
+}
+field.onpointerdown=e=>{
+ if(!e.isPrimary || e.button!==0 || drag || e.target.closest('button,video'))return;
+ field.focus({preventScroll:true});
+ drag={id:e.pointerId,left:x-e.clientX,top:y-e.clientY};
+ field.setPointerCapture(e.pointerId);
+ field.classList.add('drag');
+};
+field.onpointermove=e=>{
+ if(drag?.id===e.pointerId)setPosition(drag.left+e.clientX,drag.top+e.clientY);
+};
+field.onlostpointercapture=e=>{
+ if(drag?.id===e.pointerId){drag=null;field.classList.remove('drag')}
+};
+field.addEventListener('wheel',e=>{
+ if(e.ctrlKey || e.metaKey)return;
+ e.preventDefault();
+ const unit=e.deltaMode===1?16:e.deltaMode===2?field.clientHeight:1;
+ if(e.shiftKey && !e.deltaX)setPosition(x-e.deltaY*unit,y);
+ else setPosition(x-e.deltaX*unit,y-e.deltaY*unit);
+},{passive:false});
+field.onkeydown=e=>{
+ if(e.target.closest('video'))return;
+ const arrows={ArrowLeft:[80,0],ArrowRight:[-80,0],ArrowUp:[0,80],ArrowDown:[0,-80]};
+ if(e.key==='Home' && groups.length){e.preventDefault();setPosition(24-rail.children[0].offsetLeft,32)}
+ else if(arrows[e.key]){e.preventDefault();const [dx,dy]=arrows[e.key];setPosition(x+dx,y+dy)}
+};
+
+setPosition(46,32);
+</script></body></html>
