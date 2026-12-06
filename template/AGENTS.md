@@ -18,6 +18,8 @@ Save the case canvas in 04-workflow/workflow-map.html and mark draft status unti
 
 ## Run each decision and review in chat
 
+For a course module, follow the installed skill’s lesson-by-lesson recovery procedure. In an authorized auto-mode production run, apply the source criteria and record who selected each result. Continue through handoffs and repairs to a verified deliverable. Use the owner review loop below for human mode or a choice that genuinely requires the owner.
+
 1. Prepare the current decision from the evidence and work in hand. Put one specific question on its blue card and open it. Show the relevant excerpt, options or draft in chat or on the card. Carry forward answers that are already settled.
 2. Discuss the question in chat. Do the preparation and recommend a move when the evidence supports one. Ask the owner for the judgment that changes the work. Keep unresolved choices open and record a hold when the source or a required input runs out.
 3. Once settled, save the agreed answer in the case record and on the canvas. Record who settled it and which artifact or revision it affects. Keep the source teaching in its decision record. On a production run, save the run answer separately from any change to the reusable method.

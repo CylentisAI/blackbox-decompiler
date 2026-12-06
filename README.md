@@ -14,7 +14,11 @@ You can also download the repository, name the extracted folder `course-to-workf
 
 [Open the repository map](STRUCTURE.md) · [Vault starter kit](source-examples/community-workflow-kit/00-START-HERE.md)
 
-**Status:** draft method for review. The next choice is whether the definition below draws the line in the right place.
+## Use it with a course
+
+Ask “I have this course. Recover the workflow the instructor teaches and show me the canvas.” Supply the course and the result you want to produce. The skill checks coverage, reads each selected lesson alongside its visuals and resources, checks the lesson records against the originals, and maps the decisions and handoffs. Existing course tutorials remain the teaching reference.
+
+When you are ready, ask “Run this brief through the workflow in auto mode.” The run starts with tool checks, shows progress on the canvas, carries verified outputs forward and follows repair branches when checks fail. It ends with a local deliverable you can inspect. Human mode lets you make the consequential choices as you go. [Read the production procedure](references/recorded-workflows.md#run-the-recovered-workflow).
 
 ## From a named job to a tested workflow
 

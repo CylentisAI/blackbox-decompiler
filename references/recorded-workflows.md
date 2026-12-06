@@ -8,6 +8,14 @@ If the workflow scope is unclear, ask the owner, “What do you want to be able 
 
 Define one output and the operator who needs to produce it. Inventory candidate lessons and rank them by what they actually expose. A continuous demonstration with a before-state, revisions, and a visible output is stronger evidence for sequence than an overview that names steps. Prefer attachments when they show what was actually handed off. Consult a prerequisite, follow-up or counterexample only to resolve a named gap. Record which lessons were inspected, their role, and what remains unobserved.
 
+## Recover an existing course tutorial
+
+Check the supplied archive for integrity and inventory its lessons, recordings, written descriptions, images, attachments and linked resources. Match each recording to its lesson using its content. Classify extra embeds by inspecting what they contain. Record any missing source and the choice or handoff it could affect.
+
+Once the owner has defined the start and finish, read every description and inspect every image, resource and transcript in the selected module. Give each transcript its own reader when delegation is available. A lesson with written or visual teaching alone still gets a record. For each lesson, save the starting input, actions in order, cues and alternatives, revisions, output and acceptance check. Cite timestamps, image identifiers or passages. Record the role of an instructor-supplied skill or template and which subsequent step consumes its output.
+
+Have an independent checker inspect the originals first, then compare the lesson record for omissions, unsupported choices, sequence and handoffs. Save corrections and unresolved gaps per lesson. If independent review is unavailable, identify which records still need it. Join the checked records in teaching order, following each actual output into the next lesson and preserving conditional repair paths. Link to the existing teaching wherever a learner can follow it directly. Use the walkthrough and tutorial templates below for portions that need reconstruction. Keep the source-linked lesson index, the map and any supplementary teaching together in the local case.
+
 ## Reconstruct the interview from the work
 
 Read the primary example in order before generalising. Record physical lines or timestamps and link to the draft, frame or final when available. For each consequential moment record:
@@ -84,4 +92,12 @@ Apply case or domain findings to the affected workflow's stage contract, prerequ
 | Case and changed condition | First guess and what the operator did | Expected judgment, missing input, example detail or evidence gap | Evidence and change | Retest and remaining scope |
 |---|---|---|---|---|
 
-Deliver a short source-selection rationale, a chronological worked trace, the worked walkthrough, the learner tutorial, one contract per stage, the open questions and the test record. Present the tutorial first, followed by the optional map and the work from the cold runs. Show one concrete run with its work visible. When actual production occurs, discuss choices in chat, save agreed answers on disk, and present the resulting artifact for review.
+For a newly written tutorial, deliver a short source-selection rationale, a chronological worked trace, the worked walkthrough, the learner tutorial, one contract per stage, the open questions and the test record. Present the tutorial first, followed by the optional map and the work from the cold runs. Show one concrete run with its work visible. For an existing course tutorial, the checked lesson index links to the teaching and supplies the walkthrough for each recovered handoff. Use the same verification and maturity criteria for either route.
+
+## Run the recovered workflow
+
+1. Resume from recorded decisions and inspect the saved outputs. Show the full canvas with every decision available to inspect. Start at **Tool connection check**. Exercise the capability each handoff requires with a small representative input. Label any neutral test artifact clearly. Keep it out of the production assets.
+2. Follow the instructor’s actual sequence with the new brief. Where the instructor supplies a skill or template, verify it opens and use it at the step it serves. Carry the selected output into the next stage. Record any substitution, its reason and what it changes.
+3. In human mode, ask the owner at the consequential choices. In auto mode, apply the demonstrated criteria, record the selection as the agent’s and continue across sections. Ask when a missing input, permission or owner judgment prevents the next action. Continue independent work within scope.
+4. Update the live card when work starts. Inspect the actual result against the handoff criterion before marking it done. For a failure, record the observed defect, follow the relevant repair route, preserve the original, and inspect the revised artifact. Link the selected version from its card. A queued job or prepared prompt can be reported as such while the production card is working.
+5. Assemble the selected outputs. Open or decode the final artifact and check it against the brief, including the transitions between outputs. Record what was verified and any remaining review. Put the deliverable and updated canvas in front of the owner. Keep external publication and owner approval subject to their own authorization.
