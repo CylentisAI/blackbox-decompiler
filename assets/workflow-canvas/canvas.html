@@ -38,10 +38,20 @@ header select{max-width:42vw;background:var(--paper);color:var(--muted);border:1
 header .mode-toggle{display:flex;align-items:center;flex:none;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--field)}header .mode-toggle[hidden]{display:none}
 .mode-toggle button{padding:5px 8px;border-radius:5px;white-space:nowrap;color:var(--muted);font-size:12px;line-height:1.5}.mode-toggle button[aria-pressed="true"]{background:var(--blue);color:light-dark(#fff,#1d2c3b);font-weight:700}.mode-toggle button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(max-width:420px){header{padding:10px 12px;gap:10px}.mode-toggle button{padding-inline:6px}}
-details>summary{cursor:pointer;color:var(--blue);padding:6px 0}summary:focus-visible{outline:2px solid var(--blue)}#sources:empty{display:none}#sources{margin-top:12px}.meta{flex-wrap:wrap}header>div{min-width:0}dialog{margin:auto}article details{touch-action:pan-y}article{touch-action:pan-y}main{touch-action:auto}article:after,article:before{pointer-events:none}#artifact img{display:block;width:100%;border-radius:6px}#agreed{margin:10px 0}#guide{margin-top:12px}.stage-work{display:block;color:var(--blue);margin:8px 0}.stage-work img{display:block;width:100%;border-radius:6px;margin-bottom:4px}.stage-actions{list-style:disc;margin:8px 0;padding-left:20px;color:var(--muted)}</style></head><body>
+details>summary{cursor:pointer;color:var(--blue);padding:6px 0}summary:focus-visible{outline:2px solid var(--blue)}#sources:empty{display:none}#sources{margin-top:12px}.meta{flex-wrap:wrap}header>div{min-width:0}dialog{margin:auto}article details{touch-action:pan-y}article{touch-action:pan-y}main{touch-action:auto}article:after,article:before{pointer-events:none}#artifact img{display:block;width:100%;border-radius:6px}#agreed{margin:10px 0}#guide{margin-top:12px}.stage-work{display:block;color:var(--blue);margin:8px 0}.stage-work img{display:block;width:100%;border-radius:6px;margin-bottom:4px}.stage-actions{list-style:disc;margin:8px 0;padding-left:20px;color:var(--muted)}
+.progress-label{font-size:12px;display:block;font-weight:650;margin-top:4px}
+[data-state="done"] .progress-label{color:light-dark(#236037,#a9e2b2)}
+[data-state="attention"] .progress-label{color:light-dark(#674800,#ffda85)}
+[data-state="attention"] .mark{background:#ffda85;color:#483200;border-color:#ffda85}
+[data-state="done"] .mark{background:#a9e2b2;color:#193d26;border-color:#a9e2b2}
+[data-state="working"] .mark{border:2px solid var(--line);border-top-color:var(--blue);animation:progress-spin 1s linear infinite}
+@keyframes progress-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){[data-state="working"] .mark{animation:none}}
+#run-detail{white-space:pre-line}
+</style></head><body>
 <header><div><small id="status"></small><h1></h1></div><select aria-label="Choose workflow"></select><div class="mode-toggle" role="group" aria-label="Review mode" hidden><button type="button" data-mode="auto" aria-pressed="false">Auto mode</button><button type="button" data-mode="human" aria-pressed="false">Human mode</button></div><label id="locking" hidden><input type="checkbox" id="lock-stages"> Lock stages</label></header>
 <main tabindex="0" aria-label="Scrollable workflow canvas"><div id="rail"></div></main>
-<dialog aria-labelledby="reading-title"><div class="meta"><span id="reading-status"></span><button id="close" autofocus>Close</button></div><h2 id="reading-title"></h2><p id="card-context" hidden></p><a id="lesson" hidden>Read the lesson</a><p id="agreed" hidden></p><div id="artifact" hidden></div><details id="guide"><summary>Lesson and routes</summary><p id="reading-text"></p><div id="stage-context"></div><div id="sources"></div><div class="routes"></div></details></dialog>
+<dialog aria-labelledby="reading-title"><div class="meta"><span id="reading-status"></span><button id="close" autofocus>Close</button></div><h2 id="reading-title"></h2><p id="card-context" hidden></p><a id="lesson" hidden>Read the lesson</a><p id="run-detail" hidden></p><p id="agreed" hidden></p><div id="artifact" hidden></div><details id="guide"><summary>Lesson and routes</summary><p id="reading-text"></p><div id="stage-context"></div><div id="sources"></div><div class="routes"></div></details></dialog>
 <script type="application/json" id="workflow-data">__WORKFLOW_DATA__</script>
 <script>
 const q = selector => document.querySelector(selector);
@@ -81,6 +91,8 @@ const viewUrl = new URL(location.href);
 let stagesLocked = Boolean(model.review) && viewUrl.searchParams.get('lock') === '1';
 function inspect(group, id) {
   if (stagesLocked) return;
+  reader.dataset.decision = id;
+  updateRunDetail();
   const recordDetails = records[id];
   const contextText = recordDetails?.context?.trim() || '';
   const compact = Boolean(contextText);
@@ -166,6 +178,7 @@ function inspect(group, id) {
 }
 function row(group, id) {
   const item = node('li'), button = node('button','','item'), body = node('span');
+  item.dataset.decision = id;
   const response = answer(group, id);
   const mark = node('span',response ? '✓' : '',response ? 'mark done' : 'mark');
   if (!records[id]) mark.style.visibility = 'hidden';
@@ -181,6 +194,7 @@ function row(group, id) {
 function chatRow(group, id, locked) {
   const entry = node('li', '', 'chat-card');
   const card = node('div', '', locked ? 'item skeleton-card' : 'item');
+  if (!locked) entry.dataset.decision = id;
   const response = locked ? '' : answer(group, id);
   const mark = node('span', response ? '✓' : '', response ? 'mark done' : 'mark');
   mark.setAttribute('aria-hidden', 'true');
@@ -225,7 +239,8 @@ function render(w) {
     if (review) {
       const approved = review.approved.includes(group.key);
       const active = review.current === group.key;
-      const locked = stagesLocked && !active && !approved;
+      const accessible = model.progress ? decisions.some(id => decisionProgress(id).state !== 'pending') : active || approved;
+      const locked = stagesLocked && !accessible;
       const status = node('p', approved ? 'Approved' : active ? (review.awaitingAnswers ? 'In review' : 'Stage review') : locked ? 'Locked' : 'Upcoming', 'review-status');
       if (approved) {
         const check = node('span', '✓', 'stage-check');
@@ -253,6 +268,7 @@ function render(w) {
     }
     rail.append(card);
   });
+  applyRunProgress();
   setPosition(16,16);
 }
 if (model.review) {
@@ -326,8 +342,67 @@ field.onkeydown=e=>{
  else if(arrows[e.key]){e.preventDefault();const [dx,dy]=arrows[e.key];setPosition(x+dx,y+dy)}
 };
 
+const stateLabels = {pending:'Pending', ready:'Ready', working:'Working', attention:'Needs attention', done:'Done'};
+function decisionProgress(id) {
+  return model.progress?.nodes[id] || {state:'pending'};
+}
+function updateRunDetail() {
+  const detail = q('#run-detail');
+  const id = reader.dataset.decision;
+  detail.hidden = !model.progress || !records[id];
+  if (!detail.hidden) {
+    const entry = decisionProgress(id);
+    detail.textContent = [stateLabels[entry.state], entry.note].filter(Boolean).join(' · ');
+  }
+}
+function applyRunProgress() {
+  if (!model.progress) return;
+  for (const item of rail.querySelectorAll('[data-decision]')) {
+    const entry = decisionProgress(item.dataset.decision);
+    const mark = item.querySelector('.mark');
+    item.dataset.state = entry.state;
+    mark.classList.remove('done');
+    mark.textContent = ({done:'✓',attention:'!',ready:'•'})[entry.state] || '';
+    let label = item.querySelector('.progress-label');
+    if (!label) {
+      label = node('span','','progress-label');
+      item.querySelector('strong').after(label);
+    }
+    label.textContent = stateLabels[entry.state];
+    item.title = entry.note || label.textContent;
+  }
+  for (const group of groups) {
+    const status = document.getElementById('stage-'+group.key)?.querySelector('.review-status');
+    if (!status || status.closest('.review-locked')) continue;
+    const states = Object.keys(group.nodes).filter(id => records[id]).map(id => decisionProgress(id).state);
+    const done = states.filter(s => s === 'done').length;
+    const state = ['attention','working','ready'].find(s => states.includes(s)) || (done && done === states.length ? 'done' : 'pending');
+    status.textContent = (state === 'done' ? '✓ ' : '') + stateLabels[state] + ' · ' + done + '/' + states.length;
+  }
+  if (model.progress.summary) q('#status').textContent = model.progress.summary;
+  updateRunDetail();
+}
+async function refreshRunProgress() {
+  try {
+    const response = await fetch(model.progressFile,{cache:'no-store'});
+    if (!response.ok) return;
+    const next = await response.json();
+    if (!next.nodes || !Object.entries(next.nodes).every(([id,v]) => records[id] && v && Object.hasOwn(stateLabels,v.state))) return;
+    if (JSON.stringify(next) !== JSON.stringify(model.progress)) {
+      model.progress = next;
+      if (stagesLocked) {
+        const position = [x,y];
+        render(workflows[0]);
+        setPosition(...position);
+      } else applyRunProgress();
+    }
+  } catch { /* Keep the last readable snapshot while offline. */ }
+  finally { setTimeout(refreshRunProgress, 2500); }
+}
+if (model.progressFile && /^https?:$/.test(location.protocol)) refreshRunProgress();
 if (workflows.length) render(workflows[0]);
 const initial = location.hash.slice(1);
+if (byKey.has(initial)) locate(byKey.get(initial));
 if (records[initial]) {
   const group = groups.find(candidate => candidate.nodes[initial]);
   if (group && !stagesLocked) {

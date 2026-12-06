@@ -72,6 +72,14 @@ def render(catalog_path):
     if review is not None:
         data["review"] = {"approved": approved, "current": current, "awaitingAnswers": awaiting_answers,
                           "mode": mode}
+    if "progress_file" in catalog:
+        progress_file = catalog["progress_file"]
+        progress = json.loads((catalog_path.parent / progress_file).read_text())
+        valid_states = {"pending", "ready", "working", "attention", "done"}
+        for decision_id, entry in progress["nodes"].items():
+            if decision_id not in records or entry.get("state") not in valid_states:
+                raise ValueError(f"Invalid run progress for {decision_id}")
+        data.update(progress=progress, progressFile=progress_file)
     payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     output = catalog_path.with_suffix(".html")
     output.write_text(TEMPLATE.read_text().replace("__WORKFLOW_DATA__", payload, 1))

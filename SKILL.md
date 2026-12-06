@@ -16,3 +16,5 @@ Resolve the following files from the installed skill directory. Read the [case i
 When reporting progress, link the artifacts that establish it. If a check is pending, record the gap and continue any available extraction work. A production interview is a later run of the resulting workflow.
 
 Render the map using the bundled [canvas instructions](references/workflow-canvas.md). Run the renderer from the installed skill directory with the absolute path to the case catalogue. Use a separate run catalogue for staged review.
+
+During a run, update the canvas at the moment each decision changes. Mark working when starting the operation, done after verifying its result, and needs attention when a check fails or owner input is required. Put the specific issue or question on the card and ask it in chat when needed. Clear the spinner on completion, failure or pause. Record delivered prompts separately from generated and reviewed media. Follow the live progress format in the canvas instructions.

@@ -44,3 +44,13 @@ python3 scripts/workflow_canvas.py path/to/workspace/workflow-map.json
 ```
 
 This writes `workflow-map.html` beside the catalogue. Open it at sidebar width, check the stage outputs and outcomes, and link the rendered map. Update the contract or run record before regenerating. In a staged run, discuss the current stage in chat, record its outcomes, and show any work that needs review.
+
+## Live run progress
+
+Set the run catalogue's `progress_file` to a relative JSON path such as `run-progress.json`. Initialise the file before rendering. An example:
+
+```json
+{"summary":"Script ready · next: hero reference","nodes":{"script1":{"state":"done","note":"Selected script saved in the run."},"hero1":{"state":"ready","note":"Generate the neutral reference from the approved prompt."}}}
+```
+
+Use the actual decision IDs. Omitted nodes are pending. Set `working` while a real operation is underway, `attention` for a warning or a specific question, and `done` once the node's check passes. Put the result, missing input or failure in `note`. Keep the summary current. Save each transition atomically (temporary file then rename). At resume, reconcile stale working markers with the actual job. Execution status and stage review approvals have distinct records. The served canvas checks the file every 2.5 seconds and updates cards in place; a file opened directly shows the snapshot from its last render.
