@@ -10,6 +10,8 @@
 
 Discover the job and deliverable, reconstruct a worked case in order, then identify stages by the intermediate outputs someone can inspect and revise. Extract the decisions that change each output. A final acceptance check alone leaves the production method undiscovered. Use the [case instructions](template/AGENTS.md) for the maturity rules and the [blind pause test](template/05-check/review.md) to check whether an operator can make a defensible next move. Keep owner approval separate.
 
+Use the canvas for the current question and the work being reviewed. Discuss the decision in chat, record the agreed answer, apply it, and show what changed. This loop applies from scope and source coverage through the final artifact. The [case run record](template/04-workflow/run.md) saves the decision and the version the owner accepted.
+
 ## What counts as a decision?
 
 A decision is a question the work must settle where two plausible answers would change the output, the next action, or whether the work can continue. A reviewer deciding “ready” or “revise” qualifies when there is a real check and a specific consequence. The expert might demonstrate only one answer. Record what you saw and mark the alternative or reason unknown until there is evidence for it.

@@ -34,10 +34,10 @@ article.with-studies{width:min(650px,calc(100vw - 52px))}.studies{display:grid;g
 dialog a{display:block;color:var(--blue);margin-top:8px}
 article:not(.connected):after{display:none}
 header select{max-width:42vw;background:var(--paper);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:6px}
-details>summary{cursor:pointer;color:var(--blue);padding:6px 0}summary:focus-visible{outline:2px solid var(--blue)}#sources:empty{display:none}#sources{margin-top:12px}.meta{flex-wrap:wrap}header>div{min-width:0}dialog{margin:auto}article details{touch-action:pan-y}article{touch-action:pan-y}main{touch-action:auto}article:after,article:before{pointer-events:none}</style></head><body>
+details>summary{cursor:pointer;color:var(--blue);padding:6px 0}summary:focus-visible{outline:2px solid var(--blue)}#sources:empty{display:none}#sources{margin-top:12px}.meta{flex-wrap:wrap}header>div{min-width:0}dialog{margin:auto}article details{touch-action:pan-y}article{touch-action:pan-y}main{touch-action:auto}article:after,article:before{pointer-events:none}#artifact img{display:block;width:100%;border-radius:6px}#agreed{margin:10px 0}#guide{margin-top:12px}</style></head><body>
 <header><div><small id="status"></small><h1></h1></div><select aria-label="Choose workflow"></select></header>
 <main tabindex="0" aria-label="Scrollable workflow canvas"><div id="rail"></div></main>
-<dialog aria-labelledby="reading-title"><div class="meta"><span id="reading-status"></span><button id="close" autofocus>Close</button></div><h2 id="reading-title"></h2><p id="reading-text"></p><div id="sources"></div><div class="routes"></div></dialog>
+<dialog aria-labelledby="reading-title"><div class="meta"><span id="reading-status"></span><button id="close" autofocus>Close</button></div><h2 id="reading-title"></h2><p id="agreed" hidden></p><div id="artifact" hidden></div><details id="guide"><summary>Lesson and routes</summary><p id="reading-text"></p><div id="sources"></div><div class="routes"></div></details></dialog>
 <script type="application/json" id="workflow-data">{"title": "Workflow map", "status": "Draft", "groups": [{"key": "stage", "title": "Review the draft", "inp": "Starting input", "deliver": "Deliverable", "accept": "Acceptance check", "nodes": {"in": {"edges": [["Begin", "D000"]]}, "D001": {"edges": [["Pass", "end"], ["Revise", "in"]]}, "end": {"edges": []}, "D000": {"edges": [["Review draft", "D001"]], "answer": "The editor reviews the draft."}}}], "records": {"D001": {"title": "Is the draft ready to release?", "criterion": "Check the draft against the agreed acceptance criteria.", "link": "../03-decisions/decision-template.md", "source": [], "how": "Find the specific passage that satisfies each acceptance criterion. Return unresolved criteria with a change request.", "example": "Illustration: the release draft lacks its required source. Return the affected passage to the writer."}, "D000": {"title": "Who reviews the draft?", "criterion": "Identify the reviewer responsible for the deliverable.", "link": "../03-decisions/decision-template.md", "source": []}}, "workflows": [{"key": "example", "title": "Review a draft", "stages": ["stage"], "trace": "../02-observations/ledger.md"}, {"key": "discovery", "title": "Newly discovered workflow", "stages": [], "deliver": "Record its trigger and deliverable here."}]}</script>
 <script>
 const q = selector => document.querySelector(selector);
@@ -75,15 +75,33 @@ function answer(group, id) {
 }
 function inspect(group, id) {
   q('#reading-status').textContent = group.title + (records[id] ? ' · ' + id : '');
-  q('#reading-title').textContent = label(group, id);
-  const response = answer(group, id);
-  q('#reading-text').textContent = response ? response + '\n\nDecision criterion\n' + description(group, id) : description(group, id);
   const recordDetails = records[id];
-  if (recordDetails) {
-    q('#reading-text').textContent = [recordDetails.how || recordDetails.criterion,
-      recordDetails.example && 'Worked choice\n' + recordDetails.example,
-      response && 'Run answer\n' + response].filter(Boolean).join('\n\n');
+  const current = group.nodes[id];
+  q('#reading-title').textContent = recordDetails?.prompt || label(group, id);
+  const response = answer(group, id);
+  const agreed = q('#agreed');
+  agreed.hidden = !response;
+  agreed.textContent = response ? 'Agreed answer · ' + response : '';
+  const artifact = current.artifact;
+  const work = q('#artifact');
+  work.replaceChildren();
+  work.hidden = !artifact?.href;
+  if (artifact?.href) {
+    const link = node('a', artifact.label || 'Open the work');
+    link.href = artifact.href;
+    if (artifact.image) {
+      const image = node('img');
+      image.alt = artifact.label || 'Current work for review';
+      image.src = artifact.href;
+      link.prepend(image);
+    }
+    work.append(link);
   }
+  q('#guide').open = !recordDetails;
+  q('#reading-text').textContent = recordDetails
+    ? [recordDetails.how || recordDetails.criterion,
+       recordDetails.example && 'Worked choice\n' + recordDetails.example].filter(Boolean).join('\n\n')
+    : description(group, id);
   const sources = q('#sources'), routes = q('.routes');
   sources.replaceChildren(); routes.replaceChildren();
   const record = records[id];
@@ -110,7 +128,7 @@ function row(group, id) {
   const mark = node('span',response ? '✓' : '',response ? 'mark done' : 'mark');
   if (!records[id]) mark.style.visibility = 'hidden';
   mark.setAttribute('aria-hidden','true');
-  body.append(node('strong',label(group,id)));
+  body.append(node('strong',records[id]?.prompt || label(group,id)));
   if(response || !records[id]) body.append(node('span',response || description(group,id),'preview'));
   button.append(mark, body, node('span','›','arrow'));
   button.setAttribute('aria-haspopup','dialog');
@@ -203,5 +221,13 @@ field.onkeydown=e=>{
  else if(arrows[e.key]){e.preventDefault();const [dx,dy]=arrows[e.key];setPosition(x+dx,y+dy)}
 };
 
-if(workflows.length) render(workflows[0]);
+if (workflows.length) render(workflows[0]);
+const initial = location.hash.slice(1);
+if (records[initial]) {
+  const group = groups.find(candidate => candidate.nodes[initial]);
+  if (group) {
+    locate(group);
+    inspect(group, initial);
+  }
+}
 </script></body></html>

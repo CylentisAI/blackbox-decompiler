@@ -18,3 +18,7 @@ Pass only when the response identifies a relevant cue, defends a choice against 
 
 | Decision and cutoff | Frozen packet / rubric | Reader and response | Compared with what source outcome? | Pass, fail or inconclusive and why | Change / retest |
 |---|---|---|---|---|---|
+
+## Owner review of the work in chat
+
+Show the actual candidate artifact and ask the acceptance question on its card. Use the chat feedback to revise and show the result. Save the selected version and review status in [the case run record](../04-workflow/run.md). Apply the same check to intermediate handoffs and the final output. A request to try a revision records a pending review until a version is selected.
