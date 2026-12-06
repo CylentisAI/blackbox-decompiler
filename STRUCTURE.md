@@ -27,9 +27,9 @@ workflow-extraction-method/
 │   │   ├── interview.md              Questions, answers and corrections
 │   │   └── interview-record.md       Reviewed account handed to the Vault builder
 │   ├── 04-workflow/
-│   │   ├── workflow.md               Dependencies, branches and revision routes
+│   │   ├── workflow.md               Stage records, outputs and revision routes
 │   │   └── BUILD.md                  Run the builder and save its outputs
-│   └── 05-check/review.md            Omissions, fresh-case test and owner decision
+│   └── 05-check/review.md            Blind pauses, handoff test and owner decision
 └── tools/view_workflow.py            Read-only view of a saved Vault package
 ```
 

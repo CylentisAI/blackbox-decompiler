@@ -6,6 +6,10 @@
 
 **Status:** draft method for review. The next choice is whether the definition below draws the line in the right place.
 
+## From a named job to a tested workflow
+
+Discover the job and deliverable, reconstruct a worked case in order, then identify stages by the intermediate outputs someone can inspect and revise. Extract the decisions that change each output. A final acceptance check alone leaves the production method undiscovered. Use the [case instructions](template/AGENTS.md) for the maturity rules and the [blind pause test](template/05-check/review.md) to check whether an operator can make a defensible next move. Keep owner approval separate.
+
 ## What counts as a decision?
 
 A decision is a question the work must settle where two plausible answers would change the output, the next action, or whether the work can continue. A reviewer deciding “ready” or “revise” qualifies when there is a real check and a specific consequence. The expert might demonstrate only one answer. Record what you saw and mark the alternative or reason unknown until there is evidence for it.
@@ -28,7 +32,7 @@ Facts, tools, templates, and routine actions can still be essential. Save them a
 | [02 · Observations](template/02-observations/ledger.md) | Read a complete worked example. Capture moments when the expert chooses, revises, rejects, stops, or checks something. | Each observation points to a passage and records what actually happened. |
 | [03 · Decisions](template/03-decisions/decision-template.md) | Turn one observation at a time into a reusable question. Compare other examples and ask the expert about uncertain reasoning. | Each proposed decision has evidence, a consequence, and a review status. Similar observations are linked. |
 | [04 · Workflow](template/04-workflow/workflow.md) | Arrange reviewed decisions by what their outputs enable. Include routine steps, branches, and the route back after a failed check. | A reader can trace how a starting input becomes the intended output. |
-| [05 · Check](template/05-check/review.md) | Have a fresh reader inspect the originals for omissions, then try following the workflow on an unfamiliar case. | The reader can explain each consequential choice or identify the exact open question and its owner. |
+| [05 · Check](template/05-check/review.md) | Check originals for omissions, blind-test each consequential pause, then walk the handoffs on an unfamiliar case. | The reader can explain each consequential choice or identify the exact open question and its owner. |
 
 ## How to use it
 

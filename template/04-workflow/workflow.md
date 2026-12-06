@@ -9,3 +9,15 @@ Link the actual decision records. Group them into stages only where there is a m
 |---|---|---|---|---|---|
 
 List essential open questions beside the affected stage. Link run-specific answers separately.
+
+## Stage record · copy per independently inspectable output
+
+Workflow / stage ID and job: ___
+Worked case / observation IDs: ___
+Starting material and upstream producer: ___
+Intermediate output and downstream consumer: ___
+Acceptance check and reviewer if known: ___
+Decision IDs in order, optional child choices and routine work: ___
+Alternative outcomes, return paths and unresolved choices: ___
+
+Check adjacent stages by passing the actual intermediate output forward. Document loops where drafting or review exposes a missing input.

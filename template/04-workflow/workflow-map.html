@@ -34,11 +34,11 @@ article.with-studies{width:min(650px,calc(100vw - 52px))}.studies{display:grid;g
 dialog a{display:block;color:var(--blue);margin-top:8px}
 article:not(.connected):after{display:none}
 header select{max-width:42vw;background:var(--paper);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:6px}
-</style></head><body>
-<header><div><small id="status"></small><h1></h1></div><select aria-label="Jump to workflow"></select></header>
+details>summary{cursor:pointer;color:var(--blue);padding:6px 0}summary:focus-visible{outline:2px solid var(--blue)}#sources:empty{display:none}#sources{margin-top:12px}.meta{flex-wrap:wrap}header>div{min-width:0}dialog{margin:auto}article details{touch-action:pan-y}article{touch-action:pan-y}main{touch-action:auto}article:after,article:before{pointer-events:none}</style></head><body>
+<header><div><small id="status"></small><h1></h1></div><select aria-label="Choose workflow"></select></header>
 <main tabindex="0" aria-label="Scrollable workflow canvas"><div id="rail"></div></main>
 <dialog aria-labelledby="reading-title"><div class="meta"><span id="reading-status"></span><button id="close" autofocus>Close</button></div><h2 id="reading-title"></h2><p id="reading-text"></p><div id="sources"></div><div class="routes"></div></dialog>
-<script type="application/json" id="workflow-data">{"title": "Workflow map", "status": "Draft", "groups": [{"key": "stage", "title": "Stage name", "inp": "Starting input", "deliver": "Deliverable", "accept": "Acceptance check", "nodes": {"in": {"edges": [["Begin", "D000"]]}, "D001": {"edges": [["Pass", "end"], ["Revise", "in"]]}, "end": {"edges": []}, "D000": {"edges": [["Review draft", "D001"]], "answer": "The editor reviews the draft."}}}], "records": {"D001": {"title": "Is the draft ready to release?", "criterion": "Check the draft against the agreed acceptance criteria.", "link": "../03-decisions/decision-template.md", "source": []}, "D000": {"title": "Who reviews the draft?", "criterion": "Identify the reviewer responsible for the deliverable.", "link": "../03-decisions/decision-template.md", "source": []}}}</script>
+<script type="application/json" id="workflow-data">{"title": "Workflow map", "status": "Draft", "groups": [{"key": "stage", "title": "Review the draft", "inp": "Starting input", "deliver": "Deliverable", "accept": "Acceptance check", "nodes": {"in": {"edges": [["Begin", "D000"]]}, "D001": {"edges": [["Pass", "end"], ["Revise", "in"]]}, "end": {"edges": []}, "D000": {"edges": [["Review draft", "D001"]], "answer": "The editor reviews the draft."}}}], "records": {"D001": {"title": "Is the draft ready to release?", "criterion": "Check the draft against the agreed acceptance criteria.", "link": "../03-decisions/decision-template.md", "source": [], "how": "Find the specific passage that satisfies each acceptance criterion. Return unresolved criteria with a change request.", "example": "Illustration: the release draft lacks its required source. Return the affected passage to the writer."}, "D000": {"title": "Who reviews the draft?", "criterion": "Identify the reviewer responsible for the deliverable.", "link": "../03-decisions/decision-template.md", "source": []}}, "workflows": [{"key": "example", "title": "Review a draft", "stages": ["stage"], "trace": "../02-observations/ledger.md"}, {"key": "discovery", "title": "Newly discovered workflow", "stages": [], "deliver": "Record its trigger and deliverable here."}]}</script>
 <script>
 const q = selector => document.querySelector(selector);
 const model = JSON.parse(q('#workflow-data').textContent);
@@ -63,8 +63,13 @@ function description(group, id) {
 }
 function locate(group) {
   const card = document.getElementById('stage-' + group.key);
-  setPosition(24-card.offsetLeft, 32);
-  picker.value = group.key;
+  if (!card) {
+    const owner = workflows.find(w => w.stages.includes(group.key));
+    if (owner) { render(owner); locate(group); }
+    return;
+  }
+  setPosition(16-card.offsetLeft, 16);
+  card.querySelector('details.stage').open = true;
 }
 function answer(group, id) {
   return group.nodes[id].answer?.trim() || '';
@@ -74,11 +79,17 @@ function inspect(group, id) {
   q('#reading-title').textContent = label(group, id);
   const response = answer(group, id);
   q('#reading-text').textContent = response ? response + '\n\nDecision criterion\n' + description(group, id) : description(group, id);
+  const recordDetails = records[id];
+  if (recordDetails) {
+    q('#reading-text').textContent = [recordDetails.how || recordDetails.criterion,
+      recordDetails.example && 'Worked choice\n' + recordDetails.example,
+      response && 'Run answer\n' + response].filter(Boolean).join('\n\n');
+  }
   const sources = q('#sources'), routes = q('.routes');
   sources.replaceChildren(); routes.replaceChildren();
   const record = records[id];
   if (record) {
-    for (const [name, href] of [['Open decision record', record.link], ...record.source]) {
+    for (const [name, href] of [['Open decision record', record.link], ...(record.source || [])]) {
       const link = node('a', name); link.href = href; sources.append(link);
     }
   }
@@ -100,7 +111,8 @@ function row(group, id) {
   const mark = node('span',response ? '✓' : '',response ? 'mark done' : 'mark');
   if (!records[id]) mark.style.visibility = 'hidden';
   mark.setAttribute('aria-hidden','true');
-  body.append(node('strong',label(group,id)), node('span',response || description(group,id),'preview'));
+  body.append(node('strong',label(group,id)));
+  if(response || !records[id]) body.append(node('span',response || description(group,id),'preview'));
   button.append(mark, body, node('span','›','arrow'));
   button.setAttribute('aria-haspopup','dialog');
   button.onclick = () => inspect(group, id);
@@ -109,30 +121,55 @@ function row(group, id) {
 }
 q('h1').textContent = document.title = model.title;
 q('#status').textContent = model.status;
-groups.forEach((group, index) => {
-  const card = node('article');
-  card.id = 'stage-' + group.key;
-  const nextKey = groups[index+1]?.key;
-  if (nextKey && Object.values(group.nodes).some(n => n.edges.some(([,to]) => to.startsWith(nextKey+'.')))) card.classList.add('connected');
-  const meta = node('div','','meta');
-  meta.append(node('span','Stage ' + (index+1)), node('span', model.status));
-  const decisions = Object.keys(group.nodes).filter(id => records[id]);
-  const input = node('ul'), output = node('ul');
-  input.append(row(group,'in')); output.append(row(group,'end'));
-  card.append(meta,node('h2',group.title),input);
-  for (const answered of [false, true]) {
-    const ids = decisions.filter(id => Boolean(answer(group,id)) === answered);
-    const section = node('section','',answered ? 'answered' : 'outstanding');
-    const list = node('ul');
-    list.append(...ids.map(id => row(group,id)));
-    section.append(node('h3',(answered ? 'Answered' : 'Unanswered') + ' · ' + ids.length),list);
-    card.append(section);
+// Older canvases supplied a flat group per workflow. Keep their saved routes accessible.
+const workflows = model.workflows || groups.map(g => ({key:g.key,title:g.title,stages:[g.key]}));
+function maturity(w, stages) {
+  if (!w.trace || !stages.length || stages.some(g => !g.inp || !g.deliver || !g.accept || !Object.keys(g.nodes).some(id => records[id]))) return 'Discovered';
+  const ids = stages.flatMap(g => Object.keys(g.nodes).filter(id => records[id]));
+  if (ids.length && w.walk?.result === 'pass' && w.walk.evidence && w.omissions && ids.every(id => w.pauses?.[id]?.result === 'pass' && w.pauses[id].evidence))
+    return 'Walk-tested';
+  return 'Mapped';
+}
+function render(w) {
+  rail.replaceChildren();
+  picker.value = w.key;
+  const stages = w.stages.map(key => byKey.get(key));
+  const state = maturity(w, stages);
+  q('#status').textContent = [model.status, state].join(' · ');
+  q('h1').textContent = w.title;
+  if (!stages.length) {
+    const card = node('article');
+    card.append(node('h2',w.title),node('p',w.deliver || 'Worked case pending.'));
+    rail.append(card);
   }
-  card.append(node('h3','Endpoint'),output);
-  rail.append(card);
-  picker.add(new Option(group.title,group.key));
-});
-picker.onchange = () => locate(byKey.get(picker.value));
+  stages.forEach((group, index) => {
+    const card = node('article');
+    card.id = 'stage-' + group.key;
+    const nextKey = stages[index+1]?.key;
+    if (nextKey && Object.values(group.nodes).some(n => n.edges.some(([,to]) => to.startsWith(nextKey+'.')))) card.classList.add('connected');
+    card.append(node('small','Stage ' + (index+1)),node('h2',group.title));
+    const decisions = Object.keys(group.nodes).filter(id => records[id]);
+    const stage = node('details','','stage');
+    stage.append(node('summary',decisions.length + (decisions.length === 1 ? ' decision' : ' decisions')));
+    for (const status of (model.runMode ? [false,true] : [null])) {
+      const ids = decisions.filter(id => status === null || Boolean(answer(group,id)) === status);
+      const section = node('section','',status === true ? 'answered' : 'outstanding');
+      if (status !== null) section.append(node('h3',(status ? 'Answered' : 'Unanswered') + ' · ' + ids.length));
+      const list = node('ul');
+      list.append(...ids.map(id => row(group,id)));
+      section.append(list);stage.append(section);
+    }
+    const context = node('details');
+    const ends = node('ul');
+    ends.append(row(group,'in'),row(group,'end'));
+    context.append(node('summary','Input and handoff'),ends);
+    card.append(stage,context);
+    rail.append(card);
+  });
+  setPosition(16,16);
+}
+for (const w of workflows) picker.add(new Option(w.title,w.key));
+picker.onchange = () => render(workflows.find(w => w.key === picker.value));
 q('#close').onclick = () => reader.close();
 let x=0, y=0, drag=null;
 function setPosition(left,top){
@@ -141,7 +178,7 @@ function setPosition(left,top){
  field.style.backgroundPosition=`${x%16}px ${y%16}px`;
 }
 field.onpointerdown=e=>{
- if(!e.isPrimary || e.button!==0 || drag || e.target.closest('button,video'))return;
+ if(!e.isPrimary || e.button!==0 || drag || e.target.closest('button,summary,a,video'))return;
  field.focus({preventScroll:true});
  drag={id:e.pointerId,left:x-e.clientX,top:y-e.clientY};
  field.setPointerCapture(e.pointerId);
@@ -155,6 +192,8 @@ field.onlostpointercapture=e=>{
 };
 field.addEventListener('wheel',e=>{
  if(e.ctrlKey || e.metaKey)return;
+ const card=e.target.closest('article');
+ if(card && !e.shiftKey && Math.abs(e.deltaY)>Math.abs(e.deltaX) && ((e.deltaY>0 && card.scrollTop+card.clientHeight<card.scrollHeight-1)||(e.deltaY<0 && card.scrollTop>0)))return;
  e.preventDefault();
  const unit=e.deltaMode===1?16:e.deltaMode===2?field.clientHeight:1;
  if(e.shiftKey && !e.deltaX)setPosition(x-e.deltaY*unit,y);
@@ -167,5 +206,5 @@ field.onkeydown=e=>{
  else if(arrows[e.key]){e.preventDefault();const [dx,dy]=arrows[e.key];setPosition(x+dx,y+dy)}
 };
 
-setPosition(46,32);
+if(workflows.length) render(workflows[0]);
 </script></body></html>
