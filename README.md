@@ -1,0 +1,39 @@
+# How to turn expert teaching into a reusable workflow
+
+**Start with one question. Where does the expert notice something that changes what they choose, make, check, or do next?** Find the passage, work out which part of the choice would apply next time, and test whether another person could use it. The finished product is a set of linked decisions someone can follow on a new case.
+
+[Open the repository map](STRUCTURE.md) · [Vault starter kit](source-examples/community-workflow-kit/00-START-HERE.md)
+
+**Status:** draft method for review. The next choice is whether the definition below draws the line in the right place.
+
+## What counts as a decision?
+
+A decision is a question the work must settle where two plausible answers would change the output, the next action, or whether the work can continue. A reviewer deciding “ready” or “revise” qualifies when there is a real check and a specific consequence. The expert might demonstrate only one answer. Record what you saw and mark the alternative or reason unknown until there is evidence for it.
+
+**Illustration.** Imagine an instructor says, “If the draft gives a number, check it against the source. If you can’t find it, send the draft back.” The reusable decision is **“Is the number supported well enough to keep?”** The inputs are the draft and its source. The criterion is whether the source supports that number. The outputs are a supported number or a request for correction. Opening the document is an action within this check. The number used in today's draft belongs to that case.
+
+Use three tests when deciding whether to keep a separate decision:
+
+1. **What could change?** Name two possible outcomes and what would happen differently. If there is only one routine action, keep it as a step under the relevant decision.
+2. **What guides the choice?** Identify the cue, criterion, constraint, or person whose judgment settles it. Show where the expert supplied it. A gap here gives us an interview question.
+3. **What leaves the decision?** Name the answer, approved artifact, change request or handoff that another step can use. Two questions with different checks or downstream consequences may deserve separate records.
+
+Facts, tools, templates, and routine actions can still be essential. Save them as inputs, references or steps. Keep the decision list short enough that each entry earns its place.
+
+## How an extraction moves through the folders
+
+| Folder in a new extraction | What you do | Ready to move on when |
+|---|---|---|
+| [01 · Sources](template/01-sources/coverage.md) | Name the output the expert teaches someone to produce. Inventory the transcripts, written lessons and attachments. | Every source has an address and a coverage status. Missing material is visible. |
+| [02 · Observations](template/02-observations/ledger.md) | Read a complete worked example. Capture moments when the expert chooses, revises, rejects, stops, or checks something. | Each observation points to a passage and records what actually happened. |
+| [03 · Decisions](template/03-decisions/decision-template.md) | Turn one observation at a time into a reusable question. Compare other examples and ask the expert about uncertain reasoning. | Each proposed decision has evidence, a consequence, and a review status. Similar observations are linked. |
+| [04 · Workflow](template/04-workflow/workflow.md) | Arrange reviewed decisions by what their outputs enable. Include routine steps, branches, and the route back after a failed check. | A reader can trace how a starting input becomes the intended output. |
+| [05 · Check](template/05-check/review.md) | Have a fresh reader inspect the originals for omissions, then try following the workflow on an unfamiliar case. | The reader can explain each consequential choice or identify the exact open question and its owner. |
+
+## How to use it
+
+For a new extraction, copy the [blank project](template) to a folder named for the workflow. Open that copy and ask the agent to follow its [instructions](template/AGENTS.md). It records its work in the copy. Give each new expert workflow its own copy. Keep the blank template clear of case answers.
+
+The Chrome extension can supply source packages for the first folder. A progress UI can read the saved status, decisions and open questions. The method works from those files, so closing the chat or changing the UI preserves the work.
+
+The [ICM baseline](https://github.com/RinDig/icm-architect/tree/8bc2f5610d3843b3ffa31a142effe6b6337fef3c) supplies the small entry file, scoped reads, stage handoffs and checks. Our animation pilot and classroom review informed the decision definition, omission check and test on a fresh case.

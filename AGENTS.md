@@ -1,0 +1,7 @@
+# Workflow extraction method
+
+For a method review, open STRUCTURE.md and README.md. Work on the reusable method here. Keep case evidence and generated packages in separate projects.
+
+For a new extraction, copy template/ into projects/<workflow>/ and follow the copy's AGENTS.md. The Vault kit in source-examples/community-workflow-kit/ supplies the interview prompt, builder instructions, contracts and editable package. The transcript route supplies a reviewed interview-record.md for that builder.
+
+For a completed package, tools/view_workflow.py generates a read-only preview from the Vault package data. The copy returned by the Vault builder is the source for the view.
