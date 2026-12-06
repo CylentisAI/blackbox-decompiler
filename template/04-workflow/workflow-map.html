@@ -69,7 +69,6 @@ function locate(group) {
     return;
   }
   setPosition(16-card.offsetLeft, 16);
-  card.querySelector('details.stage').open = true;
 }
 function answer(group, id) {
   return group.nodes[id].answer?.trim() || '';
@@ -149,21 +148,19 @@ function render(w) {
     if (nextKey && Object.values(group.nodes).some(n => n.edges.some(([,to]) => to.startsWith(nextKey+'.')))) card.classList.add('connected');
     card.append(node('small','Stage ' + (index+1)),node('h2',group.title));
     const decisions = Object.keys(group.nodes).filter(id => records[id]);
-    const stage = node('details','','stage');
-    stage.append(node('summary',decisions.length + (decisions.length === 1 ? ' decision' : ' decisions')));
     for (const status of (model.runMode ? [false,true] : [null])) {
       const ids = decisions.filter(id => status === null || Boolean(answer(group,id)) === status);
       const section = node('section','',status === true ? 'answered' : 'outstanding');
       if (status !== null) section.append(node('h3',(status ? 'Answered' : 'Unanswered') + ' · ' + ids.length));
       const list = node('ul');
       list.append(...ids.map(id => row(group,id)));
-      section.append(list);stage.append(section);
+      section.append(list);card.append(section);
     }
     const context = node('details');
     const ends = node('ul');
     ends.append(row(group,'in'),row(group,'end'));
     context.append(node('summary','Input and handoff'),ends);
-    card.append(stage,context);
+    card.append(context);
     rail.append(card);
   });
   setPosition(16,16);
