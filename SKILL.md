@@ -1,0 +1,18 @@
+---
+name: course-to-workflow
+description: Build a reusable workflow from course content, a course archive, recorded lessons or an expert demonstration. Use when the user says they have course content and want to build a workflow around it.
+---
+
+# Build a workflow from a course
+
+Resolve the following files from the installed skill directory. Read the [case instructions](template/AGENTS.md), [decision criteria](README.md#what-counts-as-a-decision) and [recording-to-tutorial method](references/recorded-workflows.md). The templates, canvas renderer and guidance ship together. Keep new cases in the user's chosen project directory.
+
+1. Start or resume the local case using the repo template. Record scope and coverage. At discovery show the case canvas with its actual maturity. Open the client’s preview panel (the right panel in Codex) or provide the local HTML file when the client has no panel. If scope is unclear, ask what the user wants to accomplish from start to finish and wait before choosing lessons. Carry settled answers forward.
+2. Select evidence for that job. Replay a complete worked example chronologically. Save the cue, alternatives, action, revision and usable output with timestamp or artifact references. Distinguish observation, inference and missing evidence.
+3. Write the worked walkthrough, then the standalone tutorial for a learner making a fresh result. Teach how to recognise a choice, act on it and check the handoff. Include fresh practice material. Use the guide's templates.
+4. Derive stage contracts and cards from the tutorial. A decision earns a card when plausible answers change the work, the route or the hold. State what settles it and what leaves it. Put routine operations in the process. Link each consequential choice back to its teaching passage.
+5. Apply the guide’s independent pause and cold-case checks. Preserve inputs, actual handoffs, first unsupported guesses, repairs and retests. Show the tutorial and test evidence alongside the updated sidebar map. Claim only the maturity the case records support.
+
+When reporting progress, link the artifacts that establish it. If a check is pending, record the gap and continue any available extraction work. A production interview is a later run of the resulting workflow.
+
+Render the map using the bundled [canvas instructions](references/workflow-canvas.md). Run the renderer from the installed skill directory with the absolute path to the case catalogue. Use a separate run catalogue for staged review.
