@@ -4,7 +4,7 @@
 :root{color-scheme:dark;--paper:#373c44;--field:#2d3137;--ink:#f3f5f8;--muted:#c0cad6;--line:#64707e;--blue:#9bccfc;--grid:#454b54}
 :root.light{color-scheme:light;--paper:#fff;--field:#f5f7fa;--ink:#222b36;--muted:#536171;--line:#bfccd8;--blue:#1763a6;--grid:#ced7e0}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:var(--ink);background:var(--field);height:100dvh;display:flex;flex-direction:column}
-header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 22px;background:var(--paper);border-bottom:1px solid var(--line)}
+header{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 22px;background:var(--paper);border-bottom:1px solid var(--line)}
 small,.meta,.answer{color:var(--muted)}h1,h2,h3,p{margin:0}h1,h2{font-size:22px;letter-spacing:-.035em}h3{font-size:14px;margin:18px 0 8px}
 button{font:inherit;color:var(--blue);background:transparent;border:0;cursor:pointer}
 main{position:relative;overflow:clip;touch-action:none;overscroll-behavior:none;flex:1;min-height:0;background-image:radial-gradient(var(--grid) 1px,transparent 1px);background-size:16px 16px;cursor:grab}
@@ -39,7 +39,7 @@ header .mode-toggle{display:flex;align-items:center;flex:none;gap:2px;padding:3p
 .mode-toggle button{padding:5px 8px;border-radius:5px;white-space:nowrap;color:var(--muted);font-size:12px;line-height:1.5}.mode-toggle button[aria-pressed="true"]{background:var(--blue);color:light-dark(#fff,#1d2c3b);font-weight:700}.mode-toggle button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(max-width:420px){header{padding:10px 12px;gap:10px}.mode-toggle button{padding-inline:6px}}
 details>summary{cursor:pointer;color:var(--blue);padding:6px 0}summary:focus-visible{outline:2px solid var(--blue)}#sources:empty{display:none}#sources{margin-top:12px}.meta{flex-wrap:wrap}header>div{min-width:0}dialog{margin:auto}article details{touch-action:pan-y}article{touch-action:pan-y}main{touch-action:auto}article:after,article:before{pointer-events:none}#artifact img{display:block;width:100%;border-radius:6px}#agreed{margin:10px 0}#guide{margin-top:12px}.stage-work{display:block;color:var(--blue);margin:8px 0}.stage-work img{display:block;width:100%;border-radius:6px;margin-bottom:4px}.stage-actions{list-style:disc;margin:8px 0;padding-left:20px;color:var(--muted)}</style></head><body>
-<header><div><small id="status"></small><h1></h1></div><select aria-label="Choose workflow"></select><div class="mode-toggle" role="group" aria-label="Review mode" hidden><button type="button" data-mode="auto" aria-pressed="false">Auto mode</button><button type="button" data-mode="human" aria-pressed="false">Human mode</button></div></header>
+<header><div><small id="status"></small><h1></h1></div><select aria-label="Choose workflow"></select><div class="mode-toggle" role="group" aria-label="Review mode" hidden><button type="button" data-mode="auto" aria-pressed="false">Auto mode</button><button type="button" data-mode="human" aria-pressed="false">Human mode</button></div><label id="locking" hidden><input type="checkbox" id="lock-stages"> Lock stages</label></header>
 <main tabindex="0" aria-label="Scrollable workflow canvas"><div id="rail"></div></main>
 <dialog aria-labelledby="reading-title"><div class="meta"><span id="reading-status"></span><button id="close" autofocus>Close</button></div><h2 id="reading-title"></h2><p id="card-context" hidden></p><a id="lesson" hidden>Read the lesson</a><p id="agreed" hidden></p><div id="artifact" hidden></div><details id="guide"><summary>Lesson and routes</summary><p id="reading-text"></p><div id="stage-context"></div><div id="sources"></div><div class="routes"></div></details></dialog>
 <script type="application/json" id="workflow-data">__WORKFLOW_DATA__</script>
@@ -77,8 +77,10 @@ function locate(group) {
 function answer(group, id) {
   return group.nodes[id].answer?.trim() || '';
 }
+const viewUrl = new URL(location.href);
+let stagesLocked = Boolean(model.review) && viewUrl.searchParams.get('lock') === '1';
 function inspect(group, id) {
-  if (model.review) return;
+  if (stagesLocked) return;
   const recordDetails = records[id];
   const contextText = recordDetails?.context?.trim() || '';
   const compact = Boolean(contextText);
@@ -146,6 +148,7 @@ function inspect(group, id) {
   const record = records[id];
   if (record) {
     for (const [name, href] of [['Open decision record', record.link], ...(record.source || [])]) {
+      if (!href) continue;
       const link = node('a', name); link.href = href; sources.append(link);
     }
   }
@@ -222,17 +225,19 @@ function render(w) {
     if (review) {
       const approved = review.approved.includes(group.key);
       const active = review.current === group.key;
-      const locked = !active && !approved;
-      const status = node('p', approved ? 'Approved' : active ? (review.awaitingAnswers ? 'In review' : 'Stage review') : 'Locked', 'review-status');
+      const locked = stagesLocked && !active && !approved;
+      const status = node('p', approved ? 'Approved' : active ? (review.awaitingAnswers ? 'In review' : 'Stage review') : locked ? 'Locked' : 'Upcoming', 'review-status');
       if (approved) {
         const check = node('span', '✓', 'stage-check');
         check.setAttribute('aria-hidden', 'true');
         status.prepend(check);
       }
-      card.classList.add(approved ? 'review-approved' : active ? 'active' : 'review-locked');
+      if (approved) card.classList.add('review-approved');
+      else if (active) card.classList.add('active');
+      else if (locked) card.classList.add('review-locked');
       card.append(status, node('h2',group.title));
       const list = node('ul', '', 'outstanding');
-      list.append(...decisions.map(id => chatRow(group, id, locked)));
+      list.append(...decisions.map(id => stagesLocked ? chatRow(group, id, locked) : row(group, id)));
       card.append(list);
       rail.append(card);
       return;
@@ -255,7 +260,18 @@ if (model.review) {
   const toggle = q('.mode-toggle');
   toggle.hidden = false;
   const buttons = [...toggle.querySelectorAll('button')];
-  const url = new URL(location.href);
+  const url = viewUrl;
+  q('#locking').hidden = false;
+  const lockControl = q('#lock-stages');
+  lockControl.checked = stagesLocked;
+  lockControl.onchange = () => {
+    stagesLocked = lockControl.checked;
+    url.searchParams.set('lock', stagesLocked ? '1' : '0');
+    history.replaceState(null, '', url);
+    const position = [x, y];
+    render(workflows[0]);
+    setPosition(...position);
+  };
   const requested = url.searchParams.get('mode');
   let mode = ['auto','human'].includes(requested) ? requested : model.review.mode;
   const syncButtons = () => buttons.forEach(button => {
@@ -314,7 +330,7 @@ if (workflows.length) render(workflows[0]);
 const initial = location.hash.slice(1);
 if (records[initial]) {
   const group = groups.find(candidate => candidate.nodes[initial]);
-  if (group && !model.review) {
+  if (group && !stagesLocked) {
     locate(group);
     inspect(group, initial);
   }

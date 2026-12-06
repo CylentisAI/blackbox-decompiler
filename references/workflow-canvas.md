@@ -33,7 +33,7 @@ For a staged run, set optional `review` on the catalogue. `mode` is `auto` (agen
 }
 ```
 
-Use the stage and decision IDs from the workflow. Show the current stage's decision cards together and discuss them in chat. Locked stages show full-size grey cards without placeholder text or interaction. Save approvals and answers with the run. When the last prerequisite is met, mark the stage complete and regenerate to unlock the next stage in the same turn. Keep inapplicable tools on the list with the reason they are unnecessary for the run.
+Use the stage and decision IDs from the workflow. Show the current stage's decision cards together and discuss them in chat. The run view initially shows every decision for inspection. The Lock stages checkbox restores staged visibility and saves that view choice in the URL. Locked stages then show full-size grey cards without placeholder text or interaction. The visibility preference does not change run approvals. Save approvals and answers with the run. When the last prerequisite is met, mark the stage complete and regenerate to unlock the next stage in the same turn. Keep inapplicable tools on the list with the reason they are unnecessary for the run.
 
 The Markdown above the block is the stage contract. Save agreed answers with the current run. A run-specific contract can be its canonical record. Keep the reusable contract free of answers from individual runs. Keep instructional claims, questions only the absent instructor can answer, and new owner decisions distinguishable.
 
