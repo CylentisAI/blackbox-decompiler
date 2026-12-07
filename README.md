@@ -8,7 +8,7 @@ Clone this repository into your agent's skills directory under the folder name `
 git clone https://github.com/hamish-things/workflow-extraction-method.git course-to-workflow
 ```
 
-You can also download the repository, name the extracted folder `course-to-workflow`, and give it to an agent that can read Markdown. Open [SKILL.md](SKILL.md) as its entry point. All method files resolve within this folder. Ask “I have this course content. Let's build a workflow around it.” Supply a local working directory for each case. Rendering the optional interactive map requires Python 3. The recorded workflow guide, its templates and canvas renderer are adapted from ICM Architect under its [MIT license](licenses/icm-architect.txt).
+You can also download the repository, name the extracted folder `course-to-workflow`, and give it to an agent that can read Markdown. Open [SKILL.md](SKILL.md) as its entry point. All method files resolve within this folder. Ask “I have this course content. Let's build a workflow around it.” Supply a local working directory for each case. Rendering the optional read-only stage map requires Python 3. The recorded workflow guide, its templates and canvas renderer are adapted from ICM Architect under its [MIT license](licenses/icm-architect.txt).
 
 **Start with one question. Where does the expert notice something that changes what they choose, make, check, or do next?** Find the passage, work out which part of the choice would apply next time, and test whether another person could use it. The finished product is a set of linked decisions someone can follow on a new case.
 
@@ -24,7 +24,7 @@ When you are ready, ask “Run this brief through the workflow in auto mode.” 
 
 Discover the job and deliverable, reconstruct a worked case in order, then identify stages by the intermediate outputs someone can inspect and revise. Extract the decisions that change each output. A final acceptance check alone leaves the production method undiscovered. Use the [case instructions](template/AGENTS.md) for the maturity rules and the [blind pause test](template/05-check/review.md) to check whether an operator can make a defensible next move. Keep owner approval separate.
 
-Use the canvas for the current question and the work being reviewed. Discuss the decision in chat, record the agreed answer, apply it, and show what changed. This loop applies from scope and source coverage through the final artifact. The [case run record](template/04-workflow/run.md) saves the decision and the version the owner accepted.
+Use one stage card with numbered requisites, agent-recorded ticks and a prompt to copy into chat. Click a row to read the recorded understanding. Generate the document from the chat record when the requisites are met. Discuss the decision in chat, record the agreed answer, apply it, and show what changed. This loop applies from scope and source coverage through the final artifact. The [case run record](template/04-workflow/run.md) saves the decision and the version the owner accepted.
 
 ## What counts as a decision?
 

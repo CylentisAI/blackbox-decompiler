@@ -1,6 +1,10 @@
 # Show an ICM pipeline in a node map
 
-The canvas is a generated view. Each stage contains blue cards for the decisions to complete. In a reusable map, a card opens a dialog with a concrete question. In a staged run, the map displays the decisions for the whole current stage and the review happens in chat. Use `context` for a short note directly beneath the question. Start with what the answer changes, such as the evidence to collect or the next action. Add a worked example when it makes that connection easier to see. Keep run answers in their own field. Stage actions, handoff, worked output, evidence and routes are available under Lesson and routes. Agreed answers and reviewed artifacts belong to the run. The map reads them when regenerated.
+The sidebar represents work done with the agent in chat. Show one card per stage. Its numbered requisites stay in order as the agent records answers. An empty mark means the interview still has work to do. A tick comes from the saved run. Selecting a row opens a read-only explanation or the recorded understanding. Keep tutorials, worked examples and test evidence in the case files.
+
+Place one **Copy prompt** button at the bottom of the stage card, with a short line telling the user to paste it into the adjacent chat. The interview happens there. When the requirements are met, the agent generates the handoff, records its path and regenerates the map. The generated handoff appears on the same card.
+
+Stage cards grow to fit their rows. Keep horizontal and vertical navigation on the canvas. Draw connections in the gap between cards. When changing the layout, run `node tools/check_canvas_card_overflow.cjs path/to/workflow-map.html` with Playwright and Chrome available to check the generated map at sidebar and desktop sizes.
 
 ## Keep reusable questions independent of the run
 
@@ -14,11 +18,11 @@ Create a normal ICM workspace. In its root, add `workflow-map.json` as a catalog
 
 - `key`, `title`, `inp`, `deliver`, `accept`. Keys are unique and contain no dots.
 - `actions`, an ordered array of human-readable actions.
-- Optional `artifact`, with a workspace-relative `href`, a `label` and optional `image: true` for an inline preview.
-- `nodes`, with `in`, `end`, and decision IDs. Each node has `edges`, an array of `[outcome, target]` pairs. Targets are local IDs or `stage-key.node-id`. Optional `answer` is an actual agreed answer or an observed answer when reporting a source replay. Attribute an observed answer explicitly. Optional node `artifact` puts the work beside that decision.
-- `records`, keyed by the decision IDs. Include `title`, optional `prompt`, `how`, optional `example`, optional `context` (visible subtext explaining why the answer matters that replaces the pop-up stage label and reference controls), optional `lesson` (a workspace-relative tutorial URL including its section anchor), optional workspace-relative `link`, and optional `source` pairs of label and path or URL.
+- An optional `description` summarises the stage. Set `planned: true` for a proposed stage. Supply `interviewPrompt` when the copied prompt needs the case path, a specific interview sequence or planning-only instructions. Otherwise the renderer composes the prompt from the stage decisions.
+- `nodes` contains `in`, `end` and the ordered requisite IDs. Each has `edges` with outcome and target pairs. Run-specific nodes can carry an `answer` and the artifact reviewed for that answer.
+- `records` holds each requisite's `title` and optional `description` of the understanding it establishes. Keep the supporting prompts, actions, examples and sources with the contract. The browser presents the saved answer when available.
 
-For a staged run, set optional `review` on the catalogue. `mode` is `auto` (agent brings recommendations) or `human` (owner supplies answers). The mode toggle writes the current preference to the preview URL as `?mode=auto` or `?mode=human`. Record the chosen mode in the run catalogue when continuing that run. `approved` lists the completed stage keys in order. `answers` maps decision IDs to agreed answers, observed check results or recorded inapplicable outcomes. For example, after a successful browser check and an inapplicable send-platform check, the first stage can look like this:
+For a run, set optional `review` on the catalogue. Choose the interview mode in chat and record it there. `approved` lists the completed stage keys in order. `answers` maps decision IDs to agreed answers, observed check results or recorded inapplicable outcomes. For example, after a successful browser check and an inapplicable send-platform check, the first stage can look like this:
 
 ```json
 {
@@ -33,7 +37,7 @@ For a staged run, set optional `review` on the catalogue. `mode` is `auto` (agen
 }
 ```
 
-Use the stage and decision IDs from the workflow. Show the current stage's decision cards together and discuss them in chat. The run view initially shows every decision for inspection. The Lock stages checkbox restores staged visibility and saves that view choice in the URL. Locked stages then show full-size grey cards without placeholder text or interaction. The visibility preference does not change run approvals. Save approvals and answers with the run. When the last prerequisite is met, mark the stage complete and regenerate to unlock the next stage in the same turn. Keep inapplicable tools on the list with the reason they are unnecessary for the run.
+Record each agreed answer against its original requisite ID. Keep previous answers attached to their own run. When the agent has produced the handoff, add an entry to the run catalogue's `outputs` keyed by stage, with its actual relative `href` and display `label`. The link appears when every requisite has a recorded answer or verified completion. Leave pending outputs out of the catalogue. Review and approval remain in chat.
 
 The Markdown above the block is the stage contract. Save agreed answers with the current run. A run-specific contract can be its canonical record. Keep the reusable contract free of answers from individual runs. Keep instructional claims, questions only the absent instructor can answer, and new owner decisions distinguishable.
 

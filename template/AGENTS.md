@@ -12,9 +12,9 @@ Mark a workflow **Mapped** when a worked case supports the stage handoffs, decis
 
 ## Show the workflow
 
-Populate the workflow-data JSON in template/04-workflow/workflow-map.html. Each entry in workflows names its maturity and stage keys; groups hold the actual stages, and records hold the decisions. A discovered workflow may have zero stages. Reuse the horizontal rail and jump control. Select a workflow to see its stages. Show each decision immediately as a clickable blue card inside its stage. Clicking the card opens the decision detail. In run mode, retain the neutral styling for answered decisions. Keep its input, output and acceptance check in expandable context. A decision opens with the question to answer in chat. Put the agreed answer and the current work in the same module when available. Keep worked examples, evidence and routes under “Lesson and routes.” Link child decisions through their IDs. Set runMode only for an actual run; use its recorded answers for Answered and Unanswered. Extraction maturity applies to the workflow.
+Show a horizontal stage map with numbered requisites and read-only completion ticks. Put one Copy prompt button beneath the rows and a short instruction to paste it into the adjacent chat. Let a row open the recorded understanding or, while pending, a brief explanation of what the interview will establish. The agent asks questions in chat and updates the run record. Generate the handoff after the requisites are addressed. Put its link on the same stage card. Keep tutorials, evidence and test results in the case files. Use the canvas guide bundled with the standalone skill.
 
-Save the case canvas in 04-workflow/workflow-map.html and mark draft status until owner review. Check it at sidebar width, follow revision and handoff routes, then open it in the sidebar and link **Open the workflow map**.
+Save the case canvas in 04-workflow/workflow-map.html, check it at sidebar width, then open it in the right panel. Report scoped extraction maturity separately from run completion and owner approval.
 
 ## Run each decision and review in chat
 

@@ -72,6 +72,11 @@ def render(catalog_path):
     if review is not None:
         data["review"] = {"approved": approved, "current": current, "awaitingAnswers": awaiting_answers,
                           "mode": mode}
+    if "outputs" in catalog:
+        for key, artifact in catalog["outputs"].items():
+            if key not in by_key or not isinstance(artifact, dict) or not artifact.get("href"):
+                raise ValueError(f"Invalid generated handoff for stage {key}")
+        data["outputs"] = catalog["outputs"]
     if "progress_file" in catalog:
         progress_file = catalog["progress_file"]
         progress = json.loads((catalog_path.parent / progress_file).read_text())

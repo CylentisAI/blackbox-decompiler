@@ -1,413 +1,121 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workflow map</title>
 <style>
-:root{color-scheme:dark;--paper:#373c44;--field:#2d3137;--ink:#f3f5f8;--muted:#c0cad6;--line:#64707e;--blue:#9bccfc;--grid:#454b54}
-:root.light{color-scheme:light;--paper:#fff;--field:#f5f7fa;--ink:#222b36;--muted:#536171;--line:#bfccd8;--blue:#1763a6;--grid:#ced7e0}
-*{box-sizing:border-box}body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:var(--ink);background:var(--field);height:100dvh;display:flex;flex-direction:column}
-header{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 22px;background:var(--paper);border-bottom:1px solid var(--line)}
-small,.meta,.answer{color:var(--muted)}h1,h2,h3,p{margin:0}h1,h2{font-size:22px;letter-spacing:-.035em}h3{font-size:14px;margin:18px 0 8px}
-button{font:inherit;color:var(--blue);background:transparent;border:0;cursor:pointer}
-main{position:relative;overflow:clip;touch-action:none;overscroll-behavior:none;flex:1;min-height:0;background-image:radial-gradient(var(--grid) 1px,transparent 1px);background-size:16px 16px;cursor:grab}
-main.drag{cursor:grabbing;user-select:none}
-#rail{position:absolute;left:0;top:0;display:flex;align-items:flex-start;gap:38px;width:max-content;padding:0}
-article{position:relative;width:clamp(235px,calc(100vw - 52px),365px);padding:18px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 10px #151a2110;overflow-wrap:anywhere}
-article:not(:last-child):after{content:"";position:absolute;top:35px;left:100%;width:40px;height:2px;background:var(--line)}
-article:not(:first-child):before{content:"";position:absolute;top:32px;left:-5px;width:7px;height:7px;background:var(--paper);border:1px solid var(--line);border-radius:50%;z-index:1}
-.review-approved{border-color:light-dark(#38704a,#8bdd9e)}.review-approved .stage-check{font-size:20px;line-height:1;color:light-dark(#286338,#8bdd9e);font-weight:750}.review-status{margin:0 0 5px;color:var(--muted);font-size:12px}.review-approved .review-status{display:flex;align-items:center;gap:7px}.review-locked{background:var(--field);border-style:dashed;box-shadow:none;user-select:none;pointer-events:none}.review-locked .outstanding .skeleton-card{background:light-dark(#e6e7e9,#424448)}.skeleton-card strong,.skeleton-card .mark{visibility:hidden}.chat-card .item{cursor:default}.chat-card .item:not(.skeleton-card):hover{background:light-dark(#deedff,#294968)}
-.active{border-color:var(--blue)}.active .meta{color:var(--blue)}.locked{width:208px;background:var(--field);border-style:dashed;box-shadow:none}
-.meta{display:flex;justify-content:space-between;gap:8px;font-size:12px}h2{margin:4px 0 12px}.bone{display:block;width:72%;height:5px;margin:12px 0;background:var(--line);opacity:.35;border-radius:4px}.bone:last-child{width:45%}
-ul{list-style:none;padding:0;margin:0}li{margin:8px 0}
-.mark{display:grid;place-items:center;border:1.5px solid var(--blue);width:15px;height:15px;border-radius:50%;margin-top:4px;font-size:11px;line-height:1}.done{background:var(--blue);color:var(--paper)}.answer{white-space:pre-line;font-size:14px;margin-top:2px}
-#error:empty{display:none}#error{margin:0;padding:6px 22px;background:var(--paper)}
-.item{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:9px;align-items:start;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:9px;background:color-mix(in srgb,var(--paper),var(--ink) 4%);color:var(--ink);text-align:left}
-.item:hover{background:color-mix(in srgb,var(--paper),var(--blue) 12%)}
-.outstanding .item{background:light-dark(#deedff,#294968)}
-.outstanding .item:hover{background:light-dark(#d1e5ff,#305679)}
-.outstanding .item strong{display:block}
-.item:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.item strong,.preview{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}.item strong{-webkit-line-clamp:2;font-weight:550}.preview{-webkit-line-clamp:1;color:var(--muted);font-size:13px}.arrow{color:var(--blue);font-size:18px}
-dialog{width:min(520px,calc(100vw - 32px));max-height:82dvh;overflow:auto;overscroll-behavior:contain;padding:20px;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:var(--paper);box-shadow:0 16px 60px #1115}
-dialog::backdrop{background:#11182080}dialog .meta{align-items:center}dialog h2{margin:10px 0}#reading-text{white-space:pre-wrap;overflow-wrap:anywhere}#reading-next{color:var(--muted);margin-top:14px}#reading-next:empty{display:none}
-video{width:100%;aspect-ratio:16/9;display:block;background:#142e3a;border-radius:8px}
-article.with-studies{width:min(650px,calc(100vw - 52px))}.studies{display:grid;grid-template-columns:1fr 1fr;gap:10px}.studies figure{margin:0;min-width:0}.studies figcaption{margin:4px 0;color:var(--muted);font-size:13px}.with-studies>video{max-width:365px}
-
-.routes{display:grid;gap:6px;margin-top:12px}.routes button{text-align:left;padding:6px 0}
-#lesson[hidden],#guide[hidden]{display:none}#card-context{color:var(--muted)}dialog.compact .meta{justify-content:flex-end}dialog a{display:block;color:var(--blue);margin-top:8px}
-article:not(.connected):after{display:none}
-header select{max-width:42vw;background:var(--paper);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:6px}
-header .mode-toggle{display:flex;align-items:center;flex:none;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--field)}header .mode-toggle[hidden]{display:none}
-.mode-toggle button{padding:5px 8px;border-radius:5px;white-space:nowrap;color:var(--muted);font-size:12px;line-height:1.5}.mode-toggle button[aria-pressed="true"]{background:var(--blue);color:light-dark(#fff,#1d2c3b);font-weight:700}.mode-toggle button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-@media(max-width:420px){header{padding:10px 12px;gap:10px}.mode-toggle button{padding-inline:6px}}
-details>summary{cursor:pointer;color:var(--blue);padding:6px 0}summary:focus-visible{outline:2px solid var(--blue)}#sources:empty{display:none}#sources{margin-top:12px}.meta{flex-wrap:wrap}header>div{min-width:0}dialog{margin:auto}article details{touch-action:pan-y}article{touch-action:pan-y}main{touch-action:auto}article:after,article:before{pointer-events:none}#artifact img{display:block;width:100%;border-radius:6px}#agreed{margin:10px 0}#guide{margin-top:12px}.stage-work{display:block;color:var(--blue);margin:8px 0}.stage-work img{display:block;width:100%;border-radius:6px;margin-bottom:4px}.stage-actions{list-style:disc;margin:8px 0;padding-left:20px;color:var(--muted)}
-.progress-label{font-size:12px;display:block;font-weight:650;margin-top:4px}
-[data-state="done"] .progress-label{color:light-dark(#236037,#a9e2b2)}
-[data-state="attention"] .progress-label{color:light-dark(#674800,#ffda85)}
-[data-state="attention"] .mark{background:#ffda85;color:#483200;border-color:#ffda85}
-[data-state="done"] .mark{background:#a9e2b2;color:#193d26;border-color:#a9e2b2}
-[data-state="working"] .mark{border:2px solid var(--line);border-top-color:var(--blue);animation:progress-spin 1s linear infinite}
-@keyframes progress-spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){[data-state="working"] .mark{animation:none}}
-#run-detail{white-space:pre-line}
+:root{color-scheme:dark;--field:#2d3137;--paper:#373c44;--ink:#f3f5f8;--muted:#bbc5d1;--line:#5c6876;--blue:#a4cfff;--grid:#454b54;--rule:#4c555f}
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;flex-direction:column;color:var(--ink);background:var(--field);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:var(--paper);border-bottom:1px solid var(--line)}h1,h2,p,ol{margin:0}h1{font-size:19px;letter-spacing:-.03em}h2{margin:4px 0 12px;font-size:21px;letter-spacing:-.025em;line-height:1.2}header select{max-width:40%;font:inherit}small,.subtle{color:var(--muted);font-size:13px}
+main{flex:1;min-height:0;position:relative;overflow:clip;background-image:radial-gradient(var(--grid) 1px,transparent 1px);background-size:16px 16px;touch-action:none;cursor:grab}main.drag{cursor:grabbing;user-select:none}#rail{position:absolute;top:0;left:0;display:flex;align-items:flex-start;width:max-content}
+article{flex:none;width:min(365px,calc(100vw - 36px));padding:17px;background:var(--paper);border:1px solid var(--line);border-radius:13px;overflow-wrap:anywhere;overflow-x:clip}.stage-gap{flex:0 0 32px;height:2px;margin-top:32px}.stage-gap.linked{background:var(--line)}
+ol{padding:0;list-style:none}.row{display:grid;width:100%;grid-template-columns:1.6em minmax(0,1fr) 1em;gap:6px;align-items:baseline;padding:9px 0;border:0;border-top:1px solid var(--rule);background:none;color:var(--ink);text-align:left;font:inherit;overflow-wrap:anywhere;cursor:pointer}.row:hover .name{color:var(--blue)}.number{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}.tick{color:var(--blue);text-align:center}.tick.pending{align-self:center;justify-self:center;width:12px;height:12px;border:1px solid var(--line);border-radius:3px}.stage-description{color:var(--muted);margin-bottom:12px}.footer{margin-top:13px}.copy{line-height:1.3;font-family:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:6px;background:#414f5f;color:var(--ink);padding:8px 13px;cursor:pointer}.copy:hover{border-color:var(--blue)}.hint{font-size:12px;color:var(--muted);margin-top:6px}.output{display:block;margin-top:8px;color:var(--blue)}dialog{max-height:80dvh;overflow:auto;width:min(420px,calc(100vw - 32px));color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;overflow-wrap:anywhere}dialog::backdrop{background:#10141988}dialog #detail{white-space:pre-wrap}dialog button{float:right;color:var(--muted);border:0;background:none;font:inherit;cursor:pointer}button:focus-visible,select:focus-visible,main:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}.fallback{user-select:all;white-space:pre-wrap}
 </style></head><body>
-<header><div><small id="status"></small><h1></h1></div><select aria-label="Choose workflow"></select><div class="mode-toggle" role="group" aria-label="Review mode" hidden><button type="button" data-mode="auto" aria-pressed="false">Auto mode</button><button type="button" data-mode="human" aria-pressed="false">Human mode</button></div><label id="locking" hidden><input type="checkbox" id="lock-stages"> Lock stages</label></header>
-<main tabindex="0" aria-label="Scrollable workflow canvas"><div id="rail"></div></main>
-<dialog aria-labelledby="reading-title"><div class="meta"><span id="reading-status"></span><button id="close" autofocus>Close</button></div><h2 id="reading-title"></h2><p id="card-context" hidden></p><a id="lesson" hidden>Read the lesson</a><p id="run-detail" hidden></p><p id="agreed" hidden></p><div id="artifact" hidden></div><details id="guide"><summary>Lesson and routes</summary><p id="reading-text"></p><div id="stage-context"></div><div id="sources"></div><div class="routes"></div></details></dialog>
+<header><div><h1></h1><small id="status"></small></div><select hidden aria-label="Workflow"></select></header>
+<main tabindex="0" aria-label="Workflow canvas"><div id="rail"></div></main>
+<dialog aria-labelledby="detail-title"><button aria-label="Close" autofocus>Close</button><small id="detail-status"></small><h2 id="detail-title"></h2><p id="detail"></p></dialog>
 <script type="application/json" id="workflow-data">__WORKFLOW_DATA__</script>
 <script>
-const q = selector => document.querySelector(selector);
-const model = JSON.parse(q('#workflow-data').textContent);
-const {groups, records} = model;
-const field = q('main'), rail = q('#rail'), reader = q('dialog'), picker = q('select');
-function node(tag, text='', cls='') {
-  const el = document.createElement(tag);
-  el.textContent = text;
-  el.className = cls;
-  return el;
+const model=JSON.parse(document.getElementById('workflow-data').textContent);
+const {groups,records}=model;
+const rail=document.getElementById('rail'), field=document.querySelector('main'), dialog=document.querySelector('dialog'), picker=document.querySelector('select');
+const workflows=model.workflows || groups.map(g=>({key:g.key,title:g.title,stages:[g.key]}));
+let current, selection=null, x=16, y=16, drag=null;
+function el(tag, text, cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
+function position(left,top){x=left;y=top;rail.style.transform='translate('+x+'px,'+y+'px)';field.style.backgroundPosition=x%16+'px '+y%16+'px';}
+function state(g,id){
+  const progress=model.progress?.nodes?.[id];
+  const answer=g.nodes[id].answer?.trim() || '';
+  const done=progress ? progress.state==='done' : Boolean(answer);
+  return {done, text:answer || progress?.note || '', label:progress?.state==='attention'?'Needs attention':done?'Recorded in chat':progress?.state==='working'?'In progress':g.planned?'Planned':'Awaiting interview'};
 }
-const byKey = new Map(groups.map(group => [group.key, group]));
-function label(group, id) {
-  if (id === 'in') return 'Starting input';
-  if (id === 'end') return group.deliver;
-  return records[id]?.title || group.nodes[id].desc;
-}
-function description(group, id) {
-  if (id === 'in') return group.inp;
-  if (id === 'end') return group.accept;
-  return records[id]?.criterion || group.nodes[id].desc;
-}
-function locate(group) {
-  const card = document.getElementById('stage-' + group.key);
-  if (!card) {
-    const owner = workflows.find(w => w.stages.includes(group.key));
-    if (owner) { render(owner); locate(group); }
-    return;
+function inspect(g,id){
+  selection={g,id};
+  const s=state(g,id), r=records[id];
+  document.getElementById('detail-title').textContent=r.title;
+  document.getElementById('detail-status').textContent=s.label;
+  const detail=document.getElementById('detail');
+  detail.textContent=s.text || r.description || r.criterion || r.how || r.prompt || r.title;
+  const artifact=g.nodes[id].artifact;
+  if(s.done && artifact?.href){
+    const link=el('a',artifact.label||'Recorded work','output');
+    link.href=artifact.href;
+    detail.append(link);
   }
-  setPosition(16-card.offsetLeft, 16);
+  if(!dialog.open)dialog.showModal();
 }
-function answer(group, id) {
-  return group.nodes[id].answer?.trim() || '';
+function maturity(w,stages){
+  if(!w.trace || !stages.length || stages.some(g=>g.planned || !g.inp || !g.deliver || !g.accept))return 'Discovered';
+  const ids=stages.flatMap(g=>Object.keys(g.nodes).filter(id=>records[id]));
+  return ids.length && w.omissions && w.walk?.result==='pass' && w.walk.evidence && ids.every(id=>w.pauses?.[id]?.result==='pass' && w.pauses[id].evidence)?'Walk-tested':'Mapped';
 }
-const viewUrl = new URL(location.href);
-let stagesLocked = Boolean(model.review) && viewUrl.searchParams.get('lock') === '1';
-function inspect(group, id) {
-  if (stagesLocked) return;
-  reader.dataset.decision = id;
-  updateRunDetail();
-  const recordDetails = records[id];
-  const contextText = recordDetails?.context?.trim() || '';
-  const compact = Boolean(contextText);
-  reader.classList.toggle('compact', compact);
-  const status = q('#reading-status');
-  status.hidden = compact;
-  status.textContent = group.title + (recordDetails ? ' · ' + id : '');
-  const subtext = q('#card-context');
-  subtext.hidden = !compact;
-  subtext.textContent = contextText;
-  const current = group.nodes[id];
-  q('#reading-title').textContent = recordDetails?.prompt || label(group, id);
-  const lesson = q('#lesson');
-  lesson.hidden = compact || !recordDetails?.lesson;
-  if (recordDetails?.lesson) lesson.href = recordDetails.lesson;
-  else lesson.removeAttribute('href');
-  const response = answer(group, id);
-  const agreed = q('#agreed');
-  agreed.hidden = !response;
-  agreed.textContent = response ? 'Agreed answer · ' + response : '';
-  const artifact = current.artifact;
-  const work = q('#artifact');
-  work.replaceChildren();
-  work.hidden = !artifact?.href;
-  if (artifact?.href) {
-    const link = node('a', artifact.label || 'Open the work');
-    link.href = artifact.href;
-    if (artifact.image) {
-      const image = node('img');
-      image.alt = artifact.label || 'Current work for review';
-      image.src = artifact.href;
-      link.prepend(image);
+function promptFor(g,ids){
+  if(g.interviewPrompt)return g.interviewPrompt;
+  return [g.planned?'Help me plan this stage in chat.':'Interview me in chat, one question at a time.',current.title+' — '+g.title,...ids.map((id,i)=>(i+1)+'. '+(records[id].prompt || records[id].title)),
+  g.planned?'Keep these requisites proposed until we agree on the method.':'Use what we already know. Save the agreed understanding in the run, refresh the ticks, and generate the handoff once the requisites are met: '+(g.deliver||g.title)].join('\n');
+}
+async function copyPrompt(g,ids,button,hint){
+  const text=promptFor(g,ids);
+  let copied=false;
+  try{await navigator.clipboard.writeText(text);copied=true;}catch{
+    const range=document.createRange(),selection=window.getSelection();
+    const tmp=el('span',text);tmp.style.cssText='position:fixed;left:-9999px;white-space:pre';document.body.append(tmp);
+    try{range.selectNodeContents(tmp);selection.removeAllRanges();selection.addRange(range);copied=document.execCommand('copy');}catch{}finally{selection.removeAllRanges();tmp.remove();}
+  }
+  if(copied){button.textContent='Copied ✓';setTimeout(()=>button.textContent='Copy prompt',1700);return;}
+  hint.textContent='Select and copy the prompt below, then paste it into chat.';
+  if(!button.parentElement.querySelector('.fallback'))button.parentElement.append(el('p',text,'fallback'));
+}
+function render(w){
+  current=w;picker.value=w.key;rail.replaceChildren();
+  document.title=document.querySelector('h1').textContent=w.title;
+  const stages=w.stages.map(key=>groups.find(g=>g.key===key)).filter(Boolean);
+  document.getElementById('status').textContent=model.progress?.summary || model.status || maturity(w,stages);
+  if(!stages.length){const c=el('article');c.append(el('small','Discovered'),el('h2',w.title),el('p',w.deliver||'Awaiting stage definition.'));rail.append(c);}
+  stages.forEach((g,index)=>{
+    if(index){const gap=el('span','','stage-gap linked');gap.setAttribute('aria-hidden','true');rail.append(gap);}
+    const card=el('article');card.id='stage-'+g.key;
+    card.append(el('small','Stage '+(index+1)+(g.planned?' · Planned':'')),el('h2',g.title));
+    if(g.description)card.append(el('p',g.description,'stage-description'));
+    const ids=Object.keys(g.nodes).filter(id=>records[id]);
+    const list=el('ol');
+    ids.forEach((id,i)=>{
+      const s=state(g,id), r=records[id],li=el('li'),button=el('button','','row');
+      button.dataset.decision=id;
+      button.setAttribute('aria-label',(i+1)+'. '+r.title+'. '+s.label);
+      const symbol=s.done?'✓':s.label==='Needs attention'?'!':s.label==='In progress'?'…':'';
+      const mark=el('span',symbol,symbol?'tick':'tick pending');
+      mark.setAttribute('aria-hidden','true');
+      button.append(el('span',String(i+1)+'.','number'),el('span',r.title,'name'),mark);
+      button.onclick=()=>inspect(g,id);li.append(button);list.append(li);
+    });
+    card.append(list);
+    const output=model.outputs?.[g.key];
+    if(!g.planned && ids.length && ids.every(id=>state(g,id).done) && output?.href){
+      const a=el('a',output.label||g.deliver,'output');a.href=output.href;card.append(a);
     }
-    work.append(link);
-  }
-  q('#guide').hidden = compact;
-  q('#guide').open = !recordDetails;
-  q('#reading-text').textContent = recordDetails
-    ? [recordDetails.how || recordDetails.criterion,
-       recordDetails.example && 'Worked choice\n' + recordDetails.example].filter(Boolean).join('\n\n')
-    : description(group, id);
-  const context = q('#stage-context');
-  context.replaceChildren();
-  if (group.inp) context.append(node('h3', 'Starting input'), node('p', group.inp));
-  if (group.deliver) context.append(node('h3', 'Handoff'), node('p', group.deliver));
-  if (group.accept) context.append(node('p', group.accept));
-  if (group.artifact?.href) {
-    const work = node('a', group.artifact.label || 'Open stage output', 'stage-work');
-    work.href = group.artifact.href;
-    if (group.artifact.image) {
-      const image = node('img');
-      image.src = group.artifact.href;
-      image.alt = group.artifact.label || 'Stage output';
-      work.prepend(image);
-    }
-    context.append(work);
-  }
-  if (group.actions?.length) {
-    const actions = node('ul', '', 'stage-actions');
-    actions.append(...group.actions.map(action => node('li', action)));
-    context.append(node('h3', 'How to do the work'), actions);
-  }
-  const sources = q('#sources'), routes = q('.routes');
-  sources.replaceChildren(); routes.replaceChildren();
-  const record = records[id];
-  if (record) {
-    for (const [name, href] of [['Open decision record', record.link], ...(record.source || [])]) {
-      if (!href) continue;
-      const link = node('a', name); link.href = href; sources.append(link);
-    }
-  }
-  for (const [outcome, target] of group.nodes[id].edges) {
-    const [key, next] = target.includes('.') ? target.split('.') : [group.key, target];
-    const destination = byKey.get(key);
-    const name = (destination === group ? '' : destination.title + ' · ') + label(destination, next);
-    const button = node('button', outcome + ' → ' + name);
-    button.onclick = () => { locate(destination); inspect(destination, next); };
-    routes.append(button);
-  }
-  if (!reader.open) reader.showModal();
-  reader.scrollTop = 0;
-  q('#close').focus();
-}
-function row(group, id) {
-  const item = node('li'), button = node('button','','item'), body = node('span');
-  item.dataset.decision = id;
-  const response = answer(group, id);
-  const mark = node('span',response ? '✓' : '',response ? 'mark done' : 'mark');
-  if (!records[id]) mark.style.visibility = 'hidden';
-  mark.setAttribute('aria-hidden','true');
-  body.append(node('strong',records[id]?.prompt || label(group,id)));
-  if(response || !records[id]) body.append(node('span',response || description(group,id),'preview'));
-  button.append(mark, body, node('span','›','arrow'));
-  button.setAttribute('aria-haspopup','dialog');
-  button.onclick = () => inspect(group, id);
-  item.append(button);
-  return item;
-}
-function chatRow(group, id, locked) {
-  const entry = node('li', '', 'chat-card');
-  const card = node('div', '', locked ? 'item skeleton-card' : 'item');
-  if (!locked) entry.dataset.decision = id;
-  const response = locked ? '' : answer(group, id);
-  const mark = node('span', response ? '✓' : '', response ? 'mark done' : 'mark');
-  mark.setAttribute('aria-hidden', 'true');
-  const content = node('span');
-  content.append(node('strong', records[id].prompt || label(group,id)));
-  if (response) content.append(node('span',response,'preview'));
-  card.append(mark, content);
-  entry.append(card);
-  if (locked) entry.setAttribute('aria-hidden', 'true');
-  return entry;
-}
-q('h1').textContent = document.title = model.title;
-q('#status').textContent = model.status;
-// Older canvases supplied a flat group per workflow. Keep their saved routes accessible.
-const workflows = model.workflows || groups.map(g => ({key:g.key,title:g.title,stages:[g.key]}));
-function maturity(w, stages) {
-  if (!w.trace || !stages.length || stages.some(g => !g.inp || !g.deliver || !g.accept || !Object.keys(g.nodes).some(id => records[id]))) return 'Discovered';
-  const ids = stages.flatMap(g => Object.keys(g.nodes).filter(id => records[id]));
-  if (ids.length && w.walk?.result === 'pass' && w.walk.evidence && w.omissions && ids.every(id => w.pauses?.[id]?.result === 'pass' && w.pauses[id].evidence))
-    return 'Walk-tested';
-  return 'Mapped';
-}
-function render(w) {
-  rail.replaceChildren();
-  if (!model.review) picker.value = w.key;
-  const stages = w.stages.map(key => byKey.get(key));
-  const state = maturity(w, stages);
-  q('#status').textContent = [model.status, state].join(' · ');
-  q('h1').textContent = w.title;
-  if (!stages.length) {
-    const card = node('article');
-    card.append(node('h2',w.title),node('p',w.deliver || 'Worked case pending.'));
-    rail.append(card);
-  }
-  stages.forEach((group, index) => {
-    const card = node('article');
-    card.id = 'stage-' + group.key;
-    const nextKey = stages[index+1]?.key;
-    if (nextKey && Object.values(group.nodes).some(n => n.edges.some(([,to]) => to.startsWith(nextKey+'.')))) card.classList.add('connected');
-    const review = model.review;
-    const decisions = Object.keys(group.nodes).filter(id => records[id]);
-    if (review) {
-      const approved = review.approved.includes(group.key);
-      const active = review.current === group.key;
-      const accessible = model.progress ? decisions.some(id => decisionProgress(id).state !== 'pending') : active || approved;
-      const locked = stagesLocked && !accessible;
-      const status = node('p', approved ? 'Approved' : active ? (review.awaitingAnswers ? 'In review' : 'Stage review') : locked ? 'Locked' : 'Upcoming', 'review-status');
-      if (approved) {
-        const check = node('span', '✓', 'stage-check');
-        check.setAttribute('aria-hidden', 'true');
-        status.prepend(check);
-      }
-      if (approved) card.classList.add('review-approved');
-      else if (active) card.classList.add('active');
-      else if (locked) card.classList.add('review-locked');
-      card.append(status, node('h2',group.title));
-      const list = node('ul', '', 'outstanding');
-      list.append(...decisions.map(id => stagesLocked ? chatRow(group, id, locked) : row(group, id)));
-      card.append(list);
-      rail.append(card);
-      return;
-    }
-    card.append(node('h2',group.title));
-    for (const status of (model.runMode ? [false,true] : [null])) {
-      const ids = decisions.filter(id => status === null || Boolean(answer(group,id)) === status);
-      const section = node('section','',status === true ? 'answered' : 'outstanding');
-      if (status !== null) section.append(node('h3',(status ? 'Answered' : 'Unanswered') + ' · ' + ids.length));
-      const list = node('ul');
-      list.append(...ids.map(id => row(group,id)));
-      section.append(list);card.append(section);
-    }
-    rail.append(card);
+    const foot=el('div','','footer'),button=el('button','Copy prompt','copy'),hint=el('p',g.planned?'Paste into the chat beside this map to plan this stage with your agent.':'Paste into the chat beside this map. Your agent will interview you and record your answers.','hint');
+    hint.setAttribute('role','status');button.onclick=()=>copyPrompt(g,ids,button,hint);foot.append(button,hint);card.append(foot);rail.append(card);
   });
-  applyRunProgress();
-  setPosition(16,16);
 }
-if (model.review) {
-  picker.hidden = true;
-  const toggle = q('.mode-toggle');
-  toggle.hidden = false;
-  const buttons = [...toggle.querySelectorAll('button')];
-  const url = viewUrl;
-  q('#locking').hidden = false;
-  const lockControl = q('#lock-stages');
-  lockControl.checked = stagesLocked;
-  lockControl.onchange = () => {
-    stagesLocked = lockControl.checked;
-    url.searchParams.set('lock', stagesLocked ? '1' : '0');
-    history.replaceState(null, '', url);
-    const position = [x, y];
-    render(workflows[0]);
-    setPosition(...position);
-  };
-  const requested = url.searchParams.get('mode');
-  let mode = ['auto','human'].includes(requested) ? requested : model.review.mode;
-  const syncButtons = () => buttons.forEach(button => {
-    button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
-  });
-  syncButtons();
-  toggle.onclick = event => {
-    const next = event.target.closest('button')?.dataset.mode;
-    if (!next || next === mode) return;
-    mode = next;
-    syncButtons();
-    url.searchParams.set('mode', mode);
-    history.replaceState(null, '', url);
-  };
-} else {
-  for (const w of workflows) picker.add(new Option(w.title,w.key));
-  picker.onchange = () => render(workflows.find(w => w.key === picker.value));
+if(workflows.length>1){picker.hidden=false;for(const w of workflows)picker.add(new Option(w.title,w.key));picker.onchange=()=>{render(workflows.find(w=>w.key===picker.value));position(16,16);};}
+dialog.querySelector('button').onclick=()=>dialog.close();dialog.onclose=()=>{selection=null;};
+field.onpointerdown=e=>{if(e.button!==0||!e.isPrimary||e.target.closest('button,a'))return;field.focus({preventScroll:true});drag={id:e.pointerId,x:x-e.clientX,y:y-e.clientY};field.setPointerCapture(e.pointerId);field.classList.add('drag');};
+field.onpointermove=e=>{if(drag?.id===e.pointerId)position(drag.x+e.clientX,drag.y+e.clientY);};
+field.onlostpointercapture=()=>{drag=null;field.classList.remove('drag');};
+field.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)return;e.preventDefault();const unit=e.deltaMode===1?16:e.deltaMode===2?field.clientHeight:1;position(x-(e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX)*unit,y-(e.shiftKey&&!e.deltaX?0:e.deltaY)*unit);},{passive:false});
+field.onkeydown=e=>{const delta={ArrowLeft:[80,0],ArrowRight:[-80,0],ArrowUp:[0,80],ArrowDown:[0,-80]}[e.key];if(delta){e.preventDefault();position(x+delta[0],y+delta[1]);}if(e.key==='Home'){e.preventDefault();position(16,16);}};
+function openFragment(){
+  const id=location.hash.slice(1), group=groups.find(g=>g.key===id || Object.hasOwn(g.nodes,id)&&records[id]);
+  if(!group)return;
+  if(!current?.stages.includes(group.key)){const w=workflows.find(w=>w.stages.includes(group.key));if(!w)return;render(w);}
+  position(16-document.getElementById('stage-'+group.key).offsetLeft,16);
+  if(records[id])inspect(group,id);
 }
-q('#close').onclick = () => reader.close();
-let x=0, y=0, drag=null;
-function setPosition(left,top){
- x=left; y=top;
- rail.style.transform=`translate(${x}px,${y}px)`;
- field.style.backgroundPosition=`${x%16}px ${y%16}px`;
+if(workflows.length){render(workflows[0]);position(16,16);openFragment();}
+window.addEventListener('hashchange',openFragment);
+async function refresh(){
+  try{const r=await fetch(model.progressFile,{cache:'no-store'});if(r.ok){const next=await r.json();
+    if(next.nodes && Object.entries(next.nodes).every(([id,v])=>records[id] && ['pending','ready','attention','working','done'].includes(v?.state)) && JSON.stringify(next)!==JSON.stringify(model.progress)){
+      model.progress=next;render(current);if(selection && dialog.open)inspect(selection.g,selection.id);
+    }}}
+  catch{}finally{setTimeout(refresh,2500);}
 }
-field.onpointerdown=e=>{
- if(!e.isPrimary || e.button!==0 || drag || e.target.closest('button,summary,a,video'))return;
- field.focus({preventScroll:true});
- drag={id:e.pointerId,left:x-e.clientX,top:y-e.clientY};
- field.setPointerCapture(e.pointerId);
- field.classList.add('drag');
-};
-field.onpointermove=e=>{
- if(drag?.id===e.pointerId)setPosition(drag.left+e.clientX,drag.top+e.clientY);
-};
-field.onlostpointercapture=e=>{
- if(drag?.id===e.pointerId){drag=null;field.classList.remove('drag')}
-};
-field.addEventListener('wheel',e=>{
- if(e.ctrlKey || e.metaKey)return;
- const card=e.target.closest('article');
- if(card && !e.shiftKey && Math.abs(e.deltaY)>Math.abs(e.deltaX) && ((e.deltaY>0 && card.scrollTop+card.clientHeight<card.scrollHeight-1)||(e.deltaY<0 && card.scrollTop>0)))return;
- e.preventDefault();
- const unit=e.deltaMode===1?16:e.deltaMode===2?field.clientHeight:1;
- if(e.shiftKey && !e.deltaX)setPosition(x-e.deltaY*unit,y);
- else setPosition(x-e.deltaX*unit,y-e.deltaY*unit);
-},{passive:false});
-field.onkeydown=e=>{
- if(e.target.closest('video'))return;
- const arrows={ArrowLeft:[80,0],ArrowRight:[-80,0],ArrowUp:[0,80],ArrowDown:[0,-80]};
- if(e.key==='Home' && groups.length){e.preventDefault();setPosition(24-rail.children[0].offsetLeft,32)}
- else if(arrows[e.key]){e.preventDefault();const [dx,dy]=arrows[e.key];setPosition(x+dx,y+dy)}
-};
-
-const stateLabels = {pending:'Pending', ready:'Ready', working:'Working', attention:'Needs attention', done:'Done'};
-function decisionProgress(id) {
-  return model.progress?.nodes[id] || {state:'pending'};
-}
-function updateRunDetail() {
-  const detail = q('#run-detail');
-  const id = reader.dataset.decision;
-  detail.hidden = !model.progress || !records[id];
-  if (!detail.hidden) {
-    const entry = decisionProgress(id);
-    detail.textContent = [stateLabels[entry.state], entry.note].filter(Boolean).join(' · ');
-  }
-}
-function applyRunProgress() {
-  if (!model.progress) return;
-  for (const item of rail.querySelectorAll('[data-decision]')) {
-    const entry = decisionProgress(item.dataset.decision);
-    const mark = item.querySelector('.mark');
-    item.dataset.state = entry.state;
-    mark.classList.remove('done');
-    mark.textContent = ({done:'✓',attention:'!',ready:'•'})[entry.state] || '';
-    let label = item.querySelector('.progress-label');
-    if (!label) {
-      label = node('span','','progress-label');
-      item.querySelector('strong').after(label);
-    }
-    label.textContent = stateLabels[entry.state];
-    item.title = entry.note || label.textContent;
-  }
-  for (const group of groups) {
-    const status = document.getElementById('stage-'+group.key)?.querySelector('.review-status');
-    if (!status || status.closest('.review-locked')) continue;
-    const states = Object.keys(group.nodes).filter(id => records[id]).map(id => decisionProgress(id).state);
-    const done = states.filter(s => s === 'done').length;
-    const state = ['attention','working','ready'].find(s => states.includes(s)) || (done && done === states.length ? 'done' : 'pending');
-    status.textContent = (state === 'done' ? '✓ ' : '') + stateLabels[state] + ' · ' + done + '/' + states.length;
-  }
-  if (model.progress.summary) q('#status').textContent = model.progress.summary;
-  updateRunDetail();
-}
-async function refreshRunProgress() {
-  try {
-    const response = await fetch(model.progressFile,{cache:'no-store'});
-    if (!response.ok) return;
-    const next = await response.json();
-    if (!next.nodes || !Object.entries(next.nodes).every(([id,v]) => records[id] && v && Object.hasOwn(stateLabels,v.state))) return;
-    if (JSON.stringify(next) !== JSON.stringify(model.progress)) {
-      model.progress = next;
-      if (stagesLocked) {
-        const position = [x,y];
-        render(workflows[0]);
-        setPosition(...position);
-      } else applyRunProgress();
-    }
-  } catch { /* Keep the last readable snapshot while offline. */ }
-  finally { setTimeout(refreshRunProgress, 2500); }
-}
-if (model.progressFile && /^https?:$/.test(location.protocol)) refreshRunProgress();
-if (workflows.length) render(workflows[0]);
-const initial = location.hash.slice(1);
-if (byKey.has(initial)) locate(byKey.get(initial));
-if (records[initial]) {
-  const group = groups.find(candidate => candidate.nodes[initial]);
-  if (group && !stagesLocked) {
-    locate(group);
-    inspect(group, initial);
-  }
-}
+if(model.progressFile && /^https?:$/.test(location.protocol))refresh();
 </script></body></html>
