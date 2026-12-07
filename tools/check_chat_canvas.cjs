@@ -49,7 +49,8 @@ const {chromium} = require('playwright');
     for(const file of process.argv.slice(2)){
       await page.goto(pathToFileURL(path.resolve(file)).href);
       assert.equal(await page.locator('input,textarea,[contenteditable="true"],[role="checkbox"]').count(),0);
-      for(const card of await page.locator('article').all()){
+      for(const [index,card] of (await page.locator('article[id^="stage-"]').all()).entries()){
+        assert.equal(await card.locator(':scope > small').innerText(),'Stage '+(index+1));
         // Move the shared rail to the card just as following a stage deep link would.
         const stageId=(await card.getAttribute('id')).slice('stage-'.length);
         await page.evaluate(id=>{location.hash=id;},stageId);

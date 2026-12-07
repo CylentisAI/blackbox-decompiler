@@ -132,7 +132,7 @@ function render(w){
   stages.forEach((g,index)=>{
     if(index){const gap=el('span','','stage-gap linked');gap.setAttribute('aria-hidden','true');rail.append(gap);}
     const card=el('article');card.id='stage-'+g.key;
-    card.append(el('small','Stage '+(index+1)+(g.planned?' · Planned':'')),el('h2',g.title));
+    card.append(el('small','Stage '+(index+1)),el('h2',g.title));
     const ids=Object.keys(g.nodes).filter(id=>records[id]);
     const list=el('ol');
     ids.forEach(id=>{
