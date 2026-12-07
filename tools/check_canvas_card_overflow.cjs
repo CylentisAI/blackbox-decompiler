@@ -20,8 +20,8 @@ async function checkCards(page, file) {
     const button = await card.locator('.copy').boundingBox();
     const hint = await card.locator('.hint').boundingBox();
     assert.ok(button.y >= list.y + list.height + 28, 'Expected space above the copy button');
-    assert.ok(hint.x >= button.x + button.width && hint.y < button.y + button.height,
-      'Expected the chat hint beside the copy button');
+    assert.ok(hint.x >= button.x + button.width && Math.abs(hint.y - button.y) < 1,
+      'Expected the chat hint to the right of the copy button with their top edges aligned');
   }
   const gap = page.locator('#rail > .stage-gap.linked').first();
   if (await gap.count()) {
