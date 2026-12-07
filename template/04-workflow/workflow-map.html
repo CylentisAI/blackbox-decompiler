@@ -5,11 +5,25 @@
 *{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;flex-direction:column;color:var(--ink);background:var(--field);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:var(--paper);border-bottom:1px solid var(--line)}h1,h2,p,ol{margin:0}h1{font-size:19px;letter-spacing:-.03em}h2{margin:4px 0 12px;font-size:21px;letter-spacing:-.025em;line-height:1.2}header select{max-width:40%;font:inherit}small,.subtle{color:var(--muted);font-size:13px}
 main{flex:1;min-height:0;position:relative;overflow:clip;background-image:radial-gradient(var(--grid) 1px,transparent 1px);background-size:16px 16px;touch-action:none;cursor:grab}main.drag{cursor:grabbing;user-select:none}#rail{position:absolute;top:0;left:0;display:flex;align-items:flex-start;width:max-content}
 article{flex:none;width:min(365px,calc(100vw - 36px));padding:17px;background:var(--paper);border:1px solid var(--line);border-radius:13px;overflow-wrap:anywhere;overflow-x:clip}.stage-gap{flex:0 0 32px;height:2px;margin-top:32px}.stage-gap.linked{background:var(--line)}
-ol{padding:0;list-style:none}.row{display:grid;width:100%;grid-template-columns:1.6em minmax(0,1fr) 1em;gap:6px;align-items:baseline;padding:9px 0;border:0;border-top:1px solid var(--rule);background:none;color:var(--ink);text-align:left;font:inherit;overflow-wrap:anywhere;cursor:pointer}.row:hover .name{color:var(--blue)}.number{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}.tick{color:var(--blue);text-align:center}.tick.pending{align-self:center;justify-self:center;width:12px;height:12px;border:1px solid var(--line);border-radius:3px}.stage-description{color:var(--muted);margin-bottom:12px}.footer{margin-top:13px}.copy{line-height:1.3;font-family:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:6px;background:#414f5f;color:var(--ink);padding:8px 13px;cursor:pointer}.copy:hover{border-color:var(--blue)}.hint{font-size:12px;color:var(--muted);margin-top:6px}.output{display:block;margin-top:8px;color:var(--blue)}dialog{max-height:80dvh;overflow:auto;width:min(420px,calc(100vw - 32px));color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;overflow-wrap:anywhere}dialog::backdrop{background:#10141988}dialog #detail{white-space:pre-wrap}dialog button{float:right;color:var(--muted);border:0;background:none;font:inherit;cursor:pointer}button:focus-visible,select:focus-visible,main:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}.fallback{user-select:all;white-space:pre-wrap}
+ol{padding:0;list-style:none}
+li+li{margin-top:7px}
+.row{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;border:0;border-radius:9px;background:#294968;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.row:hover{background:#305679}
+.row .name{min-width:0;overflow-wrap:anywhere;font-weight:550}
+.tick{display:grid;place-items:center;flex:none;width:21px;height:21px;border:1px solid currentColor;border-radius:50%;color:#b1e4bf;font-size:13px;font-weight:650}
+.tick.pending{color:#87a8c7}.tick.active{color:var(--blue)}.tick.attention{color:#f1c878}
+.stage-description{color:var(--muted);margin-bottom:12px}.footer{margin-top:13px}.copy{line-height:1.3;font-family:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:6px;background:#414f5f;color:var(--ink);padding:8px 13px;cursor:pointer}.copy:hover{border-color:var(--blue)}.hint{font-size:12px;color:var(--muted);margin-top:6px}.output{display:block;margin-top:8px;color:var(--blue)}dialog{max-height:80dvh;overflow:auto;width:min(420px,calc(100vw - 32px));color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;overflow-wrap:anywhere}dialog::backdrop{background:#10141988}dialog #detail{color:var(--muted)}
+#detail-note{margin-top:16px;padding:13px 15px;min-height:48px;border:1px solid var(--rule);border-radius:8px;background:var(--field)}
+#detail-note>*+*{margin-top:.55em}
+#detail-note h3,#detail-note h4{margin:0;font-size:15px;line-height:1.35}
+#detail-note h4{font-size:14px}
+#detail-note ul{margin-bottom:0;padding-left:1.2em}
+#detail-note li+li{margin-top:.2em}
+dialog button{float:right;color:var(--muted);border:0;background:none;font:inherit;cursor:pointer}button:focus-visible,select:focus-visible,main:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}.fallback{user-select:all;white-space:pre-wrap}
 </style></head><body>
 <header><div><h1></h1><small id="status"></small></div><select hidden aria-label="Workflow"></select></header>
 <main tabindex="0" aria-label="Workflow canvas"><div id="rail"></div></main>
-<dialog aria-labelledby="detail-title"><button aria-label="Close" autofocus>Close</button><small id="detail-status"></small><h2 id="detail-title"></h2><p id="detail"></p></dialog>
+<dialog aria-labelledby="detail-title"><button aria-label="Close" autofocus>Close</button><small id="detail-status"></small><h2 id="detail-title"></h2><p id="detail"></p><div id="detail-note"></div></dialog>
 <script type="application/json" id="workflow-data">{"title": "Workflow map", "status": "Draft", "groups": [{"key": "stage", "title": "Review the draft", "inp": "Starting input", "deliver": "Deliverable", "accept": "Acceptance check", "nodes": {"in": {"edges": [["Begin", "D000"]]}, "D001": {"edges": [["Pass", "end"], ["Revise", "in"]]}, "end": {"edges": []}, "D000": {"edges": [["Review draft", "D001"]], "answer": "The editor reviews the draft."}}}], "records": {"D001": {"title": "Is the draft ready to release?", "criterion": "Check the draft against the agreed acceptance criteria.", "link": "../03-decisions/decision-template.md", "source": [], "how": "Find the specific passage that satisfies each acceptance criterion. Return unresolved criteria with a change request.", "example": "Illustration: the release draft lacks its required source. Return the affected passage to the writer."}, "D000": {"title": "Who reviews the draft?", "criterion": "Identify the reviewer responsible for the deliverable.", "link": "../03-decisions/decision-template.md", "source": []}}, "workflows": [{"key": "example", "title": "Review a draft", "stages": ["stage"], "trace": "../02-observations/ledger.md"}, {"key": "discovery", "title": "Newly discovered workflow", "stages": [], "deliver": "Record its trigger and deliverable here."}]}</script>
 <script>
 const model=JSON.parse(document.getElementById('workflow-data').textContent);
@@ -25,18 +39,63 @@ function state(g,id){
   const done=progress ? progress.state==='done' : Boolean(answer);
   return {done, text:answer || progress?.note || '', label:progress?.state==='attention'?'Needs attention':done?'Recorded in chat':progress?.state==='working'?'In progress':g.planned?'Planned':'Awaiting interview'};
 }
+// Short, offline Markdown notes: headings, paragraphs, bullets and bold spans.
+function renderNote(container, markdown) {
+  container.replaceChildren();
+  let paragraph = [], list = null;
+  function addText(element, value) {
+    for (const part of value.split(/(\*\*[^*]+\*\*)/g)) {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        element.append(el('strong', part.slice(2, -2)));
+      } else {
+        element.append(document.createTextNode(part));
+      }
+    }
+  }
+  function appendBlock(tag, text, parent = container) {
+    const block = el(tag);
+    addText(block, text);
+    parent.append(block);
+  }
+  function flush() {
+    if (paragraph.length) appendBlock('p', paragraph.join(' '));
+    paragraph = [];
+  }
+  for (const raw of markdown.split(/\r?\n/)) {
+    const line = raw.trim();
+    const heading = /^(#{1,6})\s+(.+)$/.exec(line);
+    if (!line) {
+      flush();
+      list = null;
+    } else if (heading) {
+      flush();
+      list = null;
+      appendBlock(heading[1].length <= 2 ? 'h3' : 'h4', heading[2]);
+    } else if (/^[-*]\s+/.test(line)) {
+      flush();
+      if (!list) { list = el('ul'); container.append(list); }
+      appendBlock('li', line.replace(/^[-*]\s+/, ''), list);
+    } else {
+      list = null;
+      paragraph.push(line);
+    }
+  }
+  flush();
+}
 function inspect(g,id){
   selection={g,id};
   const s=state(g,id), r=records[id];
   document.getElementById('detail-title').textContent=r.title;
   document.getElementById('detail-status').textContent=s.label;
   const detail=document.getElementById('detail');
-  detail.textContent=s.text || r.description || r.criterion || r.how || r.prompt || r.title;
+  detail.textContent=r.description || r.prompt || '';
+  const note=document.getElementById('detail-note');
+  renderNote(note, s.text || r.markdown || r.criterion || r.how || '');
   const artifact=g.nodes[id].artifact;
   if(s.done && artifact?.href){
     const link=el('a',artifact.label||'Recorded work','output');
     link.href=artifact.href;
-    detail.append(link);
+    note.append(link);
   }
   if(!dialog.open)dialog.showModal();
 }
@@ -75,14 +134,14 @@ function render(w){
     if(g.description)card.append(el('p',g.description,'stage-description'));
     const ids=Object.keys(g.nodes).filter(id=>records[id]);
     const list=el('ol');
-    ids.forEach((id,i)=>{
+    ids.forEach(id=>{
       const s=state(g,id), r=records[id],li=el('li'),button=el('button','','row');
       button.dataset.decision=id;
-      button.setAttribute('aria-label',(i+1)+'. '+r.title+'. '+s.label);
-      const symbol=s.done?'✓':s.label==='Needs attention'?'!':s.label==='In progress'?'…':'';
-      const mark=el('span',symbol,symbol?'tick':'tick pending');
+      button.setAttribute('aria-label',r.title+'. '+s.label);
+      const markStyle=s.done?'done':s.label==='Needs attention'?'attention':s.label==='In progress'?'active':'pending';
+      const mark=el('span','✓','tick '+markStyle);
       mark.setAttribute('aria-hidden','true');
-      button.append(el('span',String(i+1)+'.','number'),el('span',r.title,'name'),mark);
+      button.append(mark,el('span',r.title,'name'));
       button.onclick=()=>inspect(g,id);li.append(button);list.append(li);
     });
     card.append(list);

@@ -12,7 +12,7 @@ const {chromium} = require('playwright');
   const sample = {
     groups: [{key:'one', title:'Define the offer', deliver:'Offer overview',
       nodes:{in:{}, O1:{answer:'A single book'}, O2:{}, end:{}}}],
-    records: {O1:{title:'What is sold?'}, O2:{title:'What does it cost?',description:'The applicable price.'}},
+    records: {O1:{title:'What is sold?',description:'The scoped offer.'}, O2:{title:'What does it cost?',description:'The applicable price.',markdown:'## Offer terms\n\nRecord **who qualifies**.\n\n- Include the term.'}},
     workflows:[{key:'book',title:'Book research',stages:['one']}],
     outputs:{one:{label:'Offer overview',href:'overview.md'}}
   };
@@ -28,11 +28,15 @@ const {chromium} = require('playwright');
     await page.goto(pathToFileURL(input).href);
     const rows = page.locator('.row');
     await rows.first().click();
-    assert.equal(await page.locator('#detail').innerText(),'A single book');
+    assert.equal(await page.locator('#detail').innerText(),'The scoped offer.');
+    assert.equal(await page.locator('#detail-note').innerText(),'A single book');
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('article a.output').count(),0);
     await rows.nth(1).click();
     assert.equal(await page.locator('#detail').innerText(),'The applicable price.');
+    assert.equal(await page.locator('#detail-note h3').innerText(),'Offer terms');
+    assert.equal(await page.locator('#detail-note strong').innerText(),'who qualifies');
+    assert.equal(await page.locator('#detail-note li').count(),1);
     await page.keyboard.press('Escape');
     await page.getByRole('button',{name:'Copy prompt'}).click();
     assert.match(await page.evaluate(()=>window.copiedPrompt),/1\. What is sold\?/);
@@ -50,8 +54,11 @@ const {chromium} = require('playwright');
         const stageId=(await card.getAttribute('id')).slice('stage-'.length);
         await page.evaluate(id=>{location.hash=id;},stageId);
         await page.waitForFunction(id=>Math.abs(document.getElementById('stage-'+id).getBoundingClientRect().left-16)<1,stageId);
-        const rowNumbers=await card.locator('.row .number').allTextContents();
-        assert.deepEqual(rowNumbers,rowNumbers.map((_,i)=>(i+1)+'.'));
+        assert.equal(await card.locator('.row .number').count(),0);
+        for (const row of await card.locator('.row').all()) {
+          assert.equal(await row.locator('.tick').innerText(),'✓');
+          assert.equal(await row.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(41, 73, 104)');
+        }
         await card.getByRole('button',{name:'Copy prompt'}).click();
         assert.ok((await page.evaluate(()=>window.copiedPrompt)).trim());
       }

@@ -12,7 +12,7 @@ Mark a workflow **Mapped** when a worked case supports the stage handoffs, decis
 
 ## Show the workflow
 
-Show a horizontal stage map with numbered requisites and read-only completion ticks. Put one Copy prompt button beneath the rows and a short instruction to paste it into the adjacent chat. Let a row open the recorded understanding or, while pending, a brief explanation of what the interview will establish. The agent asks questions in chat and updates the run record. Generate the handoff after the requisites are addressed. Put its link on the same stage card. Keep tutorials, evidence and test results in the case files. Use the canvas guide bundled with the standalone skill.
+Show a horizontal stage map with blue requisite cards and read-only completion ticks. Put one Copy prompt button beneath the rows and a short instruction to paste it into the adjacent chat. Let a row open the recorded understanding or, while pending, a brief explanation of what the interview will establish. The agent asks questions in chat and updates the run record. Generate the handoff after the requisites are addressed. Put its link on the same stage card. Keep tutorials, evidence and test results in the case files. Use the canvas guide bundled with the standalone skill.
 
 Save the case canvas in 04-workflow/workflow-map.html, check it at sidebar width, then open it in the right panel. Report scoped extraction maturity separately from run completion and owner approval.
 

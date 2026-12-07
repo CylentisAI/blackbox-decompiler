@@ -1,6 +1,6 @@
 # Show an ICM pipeline in a node map
 
-The sidebar represents work done with the agent in chat. Show one card per stage. Its numbered requisites stay in order as the agent records answers. An empty mark means the interview still has work to do. A tick comes from the saved run. Selecting a row opens a read-only explanation or the recorded understanding. Keep tutorials, worked examples and test evidence in the case files.
+The sidebar represents work done with the agent in chat. Show one card per stage. Keep the blue requisite cards in order. Each uses a tick in place of a number. Pending ticks are muted and recorded ticks are highlighted. Completion comes from the saved run. Selecting a row opens a read-only explanation or the recorded understanding. Keep tutorials, worked examples and test evidence in the case files.
 
 Place one **Copy prompt** button at the bottom of the stage card, with a short line telling the user to paste it into the adjacent chat. The interview happens there. When the requirements are met, the agent generates the handoff, records its path and regenerates the map. The generated handoff appears on the same card.
 
@@ -20,7 +20,7 @@ Create a normal ICM workspace. In its root, add `workflow-map.json` as a catalog
 - `actions`, an ordered array of human-readable actions.
 - An optional `description` summarises the stage. Set `planned: true` for a proposed stage. Supply `interviewPrompt` when the copied prompt needs the case path, a specific interview sequence or planning-only instructions. Otherwise the renderer composes the prompt from the stage decisions.
 - `nodes` contains `in`, `end` and the ordered requisite IDs. Each has `edges` with outcome and target pairs. Run-specific nodes can carry an `answer` and the artifact reviewed for that answer.
-- `records` holds each requisite's `title` and optional `description` of the understanding it establishes. Keep the supporting prompts, actions, examples and sources with the contract. The browser presents the saved answer when available.
+- `records` holds each requisite's `title` and optional `description` of the understanding it establishes. Keep the supporting prompts, actions, examples and sources with the contract. Use the short description as the modal subtext. An optional `markdown` field supplies headings, paragraphs, bullets and bold text in the read-only area underneath. A saved run answer replaces that explanatory note while keeping the title and subtext visible.
 
 For a run, set optional `review` on the catalogue. Choose the interview mode in chat and record it there. `approved` lists the completed stage keys in order. `answers` maps decision IDs to agreed answers, observed check results or recorded inapplicable outcomes. For example, after a successful browser check and an inapplicable send-platform check, the first stage can look like this:
 

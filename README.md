@@ -24,7 +24,7 @@ When you are ready, ask “Run this brief through the workflow in auto mode.” 
 
 Discover the job and deliverable, reconstruct a worked case in order, then identify stages by the intermediate outputs someone can inspect and revise. Extract the decisions that change each output. A final acceptance check alone leaves the production method undiscovered. Use the [case instructions](template/AGENTS.md) for the maturity rules and the [blind pause test](template/05-check/review.md) to check whether an operator can make a defensible next move. Keep owner approval separate.
 
-Use one stage card with numbered requisites, agent-recorded ticks and a prompt to copy into chat. Click a row to read the recorded understanding. Generate the document from the chat record when the requisites are met. Discuss the decision in chat, record the agreed answer, apply it, and show what changed. This loop applies from scope and source coverage through the final artifact. The [case run record](template/04-workflow/run.md) saves the decision and the version the owner accepted.
+Use one stage card with blue requisite cards, agent-recorded ticks and a prompt to copy into chat. Click a row to read the recorded understanding. Generate the document from the chat record when the requisites are met. Discuss the decision in chat, record the agreed answer, apply it, and show what changed. This loop applies from scope and source coverage through the final artifact. The [case run record](template/04-workflow/run.md) saves the decision and the version the owner accepted.
 
 ## What counts as a decision?
 

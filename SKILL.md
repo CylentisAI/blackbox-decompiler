@@ -15,7 +15,7 @@ Resolve the following files from the installed skill directory. Read the [case i
 
 When reporting progress, link the artifacts that establish it. If a check is pending, record the gap and continue any available extraction work. When the owner supplies a brief and asks to run it, switch to [production in the selected mode](references/recorded-workflows.md#run-the-recovered-workflow). Put the tool connection check first. In auto mode continue through the verified final deliverable within the granted scope.
 
-Conduct the interview in chat. The sidebar shows numbered requisites, recorded ticks and read-only explanations. Use a single copy-prompt CTA per stage. Generate and link the run handoff when its requisites are met. Keep worksheet editors and research navigation out of the map.
+Conduct the interview in chat. The sidebar shows blue requisite cards, recorded ticks and read-only explanations. Use a single copy-prompt CTA per stage. Generate and link the run handoff when its requisites are met. Keep worksheet editors and research navigation out of the map.
 
 Render the map using the bundled [canvas instructions](references/workflow-canvas.md). Run the renderer from the installed skill directory with the absolute path to the case catalogue. Use a separate run catalogue for staged review.
 
