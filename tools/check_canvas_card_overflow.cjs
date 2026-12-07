@@ -14,6 +14,15 @@ async function checkCards(page, file) {
     return hasScrollArea || scrollbarsEnabled ? [card.innerText.slice(0, 60)] : [];
   }));
   assert.deepEqual(overflowing, [], file + ' at ' + JSON.stringify(page.viewportSize()));
+  for (const card of await page.locator('#rail > article[id^="stage-"]').all()) {
+    assert.equal(await card.locator('h2 + ol').count(), 1, 'Expected the list immediately after the title');
+    const list = await card.locator('ol').boundingBox();
+    const button = await card.locator('.copy').boundingBox();
+    const hint = await card.locator('.hint').boundingBox();
+    assert.ok(button.y >= list.y + list.height + 28, 'Expected space above the copy button');
+    assert.ok(hint.x >= button.x + button.width && hint.y < button.y + button.height,
+      'Expected the chat hint beside the copy button');
+  }
   const gap = page.locator('#rail > .stage-gap.linked').first();
   if (await gap.count()) {
     assert.ok(await gap.evaluate(el => {

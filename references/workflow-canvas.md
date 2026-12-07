@@ -2,7 +2,7 @@
 
 The sidebar represents work done with the agent in chat. Show one card per stage. Keep the blue requisite cards in order. Each uses a tick in place of a number. Pending ticks are muted and recorded ticks are highlighted. Completion comes from the saved run. Selecting a row opens a read-only explanation or the recorded understanding. Keep tutorials, worked examples and test evidence in the case files.
 
-Place one **Copy prompt** button at the bottom of the stage card, with a short line telling the user to paste it into the adjacent chat. The interview happens there. When the requirements are met, the agent generates the handoff, records its path and regenerates the map. The generated handoff appears on the same card.
+Follow each stage title with its requisite rows. Leave 28 px above the **Copy prompt** footer. Place the short chat instruction to the right of the button and let it wrap within the card. The interview happens there. When the requirements are met, the agent generates the handoff, records its path and regenerates the map. The generated handoff appears on the same card.
 
 Stage cards grow to fit their rows. Keep horizontal and vertical navigation on the canvas. Draw connections in the gap between cards. When changing the layout, run `node tools/check_canvas_card_overflow.cjs path/to/workflow-map.html` with Playwright and Chrome available to check the generated map at sidebar and desktop sizes.
 
@@ -18,7 +18,7 @@ Create a normal ICM workspace. In its root, add `workflow-map.json` as a catalog
 
 - `key`, `title`, `inp`, `deliver`, `accept`. Keys are unique and contain no dots.
 - `actions`, an ordered array of human-readable actions.
-- An optional `description` summarises the stage. Set `planned: true` for a proposed stage. Supply `interviewPrompt` when the copied prompt needs the case path, a specific interview sequence or planning-only instructions. Otherwise the renderer composes the prompt from the stage decisions.
+- An optional `description` stores a stage summary for reference. The canvas goes straight from the title to the requisites. Set `planned: true` for a proposed stage. Supply `interviewPrompt` when the copied prompt needs the case path, a specific interview sequence or planning-only instructions. Otherwise the renderer composes the prompt from the stage decisions.
 - `nodes` contains `in`, `end` and the ordered requisite IDs. Each has `edges` with outcome and target pairs. Run-specific nodes can carry an `answer` and the artifact reviewed for that answer.
 - `records` holds each requisite's `title` and optional `description` of the understanding it establishes. Keep the supporting prompts, actions, examples and sources with the contract. Use the short description as the modal subtext. An optional `markdown` field supplies headings, paragraphs, bullets and bold text in the read-only area underneath. A saved run answer replaces that explanatory note while keeping the title and subtext visible.
 
