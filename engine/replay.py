@@ -16,6 +16,7 @@ from engine.schema import (
     CertificateReport,
     DecisionGraph,
     DecisionNode,
+    FalsificationReport,
     ReplayCase,
     ReplayDiff,
     ReplayReport,
@@ -136,9 +137,12 @@ def evaluate_graph(
     inputs: dict[str, Any],
     certificate_report: CertificateReport | None = None,
     enforce_certificates: bool = True,
+    falsification_report: FalsificationReport | None = None,
+    enforce_falsification: bool = False,
 ) -> dict[str, Any]:
     """Deterministically execute a DecisionGraph on one input dictionary."""
     cert_map = certificate_report.by_node_id() if certificate_report is not None else {}
+    fals_map = falsification_report.by_node_id() if falsification_report is not None else {}
     node_map: dict[str, DecisionNode] = {n.id: n for n in graph.nodes}
     ordered_ids = [n.id for n in graph.nodes]
 
@@ -189,6 +193,28 @@ def evaluate_graph(
                     "title": node.title,
                     "status": "ABSTAIN",
                     "reason": f"Certificate status is {cert.status}",
+                    "predicates": [],
+                    "routed_to": final_decision,
+                }
+            )
+            if final_decision in node_map and final_decision not in visited:
+                idx = ordered_ids.index(final_decision)
+                continue
+            break
+
+        # 1b. Reviewer-2 Falsification guard: block KILLED_SLOP / ABSTAIN_NO_CONTRAST nodes
+        verdict = fals_map.get(node.id)
+        if enforce_falsification and verdict is not None and verdict.status != "SURVIVED":
+            node_outcomes[node.id] = "ABSTAIN"
+            abstained = True
+            final_decision = node.on_abstain or "ABSTAIN"
+            owner_escalations.append(node.id)
+            node_traces.append(
+                {
+                    "node_id": node.id,
+                    "title": node.title,
+                    "status": "ABSTAIN",
+                    "reason": f"Reviewer-2 falsifier blocked node ({verdict.status}): {', '.join(verdict.slop_flags)}",
                     "predicates": [],
                     "routed_to": final_decision,
                 }
@@ -397,6 +423,8 @@ def run_replay(
     replay_cases: list[ReplayCase],
     certificate_report: CertificateReport | None = None,
     enforce_certificates: bool = True,
+    falsification_report: FalsificationReport | None = None,
+    enforce_falsification: bool = False,
 ) -> ReplayReport:
     """Run blind shadow replay across all historical ReplayCases and build ReplayReport."""
     eval_results: list[tuple[ReplayCase, dict[str, Any]]] = []
@@ -408,6 +436,8 @@ def run_replay(
             case.inputs,
             certificate_report=certificate_report,
             enforce_certificates=enforce_certificates,
+            falsification_report=falsification_report,
+            enforce_falsification=enforce_falsification,
         )
         eval_results.append((case, res))
         if res["decision"] == case.expected_decision:

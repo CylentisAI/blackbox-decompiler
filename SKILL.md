@@ -21,20 +21,33 @@ Render the map using the bundled [canvas instructions](references/workflow-canva
 
 During a run, update the canvas at the moment each decision changes. Mark working when starting the operation, done after verifying its result, and needs attention when a check fails or owner input is required. Put the specific issue or question on the card and ask it in chat when needed. Clear the spinner on completion, failure or pause. Record delivered prompts separately from generated and reviewed media. Follow the live progress format in the canvas instructions.
 
-## REA Binary Decompilation, Certificates & Replay Pipeline (`engine/`)
+## REA Anti-Slop Reverse-Engineering Engine (`engine/`)
 
-When reverse-engineering an ad funnel, operational corpus (transcripts, emails, CSV ledgers, before/after revisions), or structured course archive into a formally verified, executable workflow, run the bundled Python 3.11+ engine from this skill directory:
+Use the bundled Python 3.11+ engine whenever reverse-engineering an opaque domain into a formally verified, executable instrument rather than a surface summary.
+
+### Three Frontier Decompilation Modes
+1. **Operator Decompiler (`funnel_binary` + `ops_binary`):** Deconstruct a competitor, elite operator, or live business via economic/behavioral exhaust — Meta Ad Library longevity cohorts, hidden paid funnel DOM/JS/CAPI plumbing, job specs, ledger diffs, and `before.*` / `after.*` human corrections.
+2. **Vertical Decompiler (`vertical_binary`):** Crack an unfamiliar industry from the outside — 1–3★ review complaint leaks vs 5★ wins, procurement/tender awards & margin spreads, job-ad manual bottleneck roles & incumbent software stacks, and statutory compliance traps.
+3. **Paper → Weapon Decompiler (`paper_binary`):** Strip academic padding from NeurIPS / ICLR / arXiv papers — separate load-bearing ablation gains from cosmetic math theatre (`ablation_negligible_theatre`), extract hidden assumptions & failure boundaries, and audit reproducibility.
+
+### Four-Stage Anti-Slop Protocol
+1. **Hunt Exhaust, Not Brochures (`ingest`):** Capture raw artifacts where reality leaks and hash every file on disk (SHA-256).
+2. **Force Differential Contrast (`xref` + `verify`):** Link cues to win-vs-loss, before-vs-after, or with-vs-without ablation deltas. Unresolved contradictions automatically downgrade certificates to `ABSTAIN`.
+3. **Reviewer-2 Adversarial Falsifier (`falsify`):** Kill tourist/brochure platitudes, vacuous counterexamples, and cosmetic math-theatre claims (`KILLED_SLOP`), and downgrade zero-contrast cheerleading (`ABSTAIN_NO_CONTRAST`). Every rejected claim stays permanently visible in the **Slop-Kill Ledger**.
+4. **Feynman Executable Compile (`replay` → `optimize` → `compile`):** Prove understanding by compiling surviving `PROVEN` invariants into a runnable zero-dependency `evaluator.py`, locked regression suite, portable `SKILL.md`, and dark-mode interactive `rea-canvas.html`.
 
 ```sh
-python -m engine run-all <case_dir>
+# Full end-to-end pipeline (pruning Reviewer-2 killed slop & compiling best Pareto candidate)
+python -m engine run-all <case_dir> --prune-slop --apply-best
 ```
 
 Or invoke stages independently:
-- `python -m engine ingest <case_dir>` — Run pluggable binary decompilers (`funnel_binary`, `ops_binary`, `course_binary`) to extract SHA-256 hashed `SourceArtifact`s and `Observation`s.
-- `python -m engine xref <case_dir>` — Build the cross-reference index (`out/xref_report.json`) and surface actor/rule contradictions and orphan decisions.
-- `python -m engine verify <case_dir>` — Audit live SHA-256 hashes, obligations, and counterexample checks (`out/certificates.json`); unresolved contradictions automatically downgrade nodes to `ABSTAIN`.
+- `python -m engine ingest <case_dir>` — Run pluggable binary decompilers (`funnel_binary`, `ops_binary`, `course_binary`, `vertical_binary`, `paper_binary`).
+- `python -m engine xref <case_dir>` — Build cross-reference index (`out/xref_report.json`) and surface actor/rule contradictions and orphan decisions.
+- `python -m engine verify <case_dir>` — Audit live SHA-256 hashes, obligations, and counterexample checks (`out/certificates.json`).
+- `python -m engine falsify <case_dir>` — Run Reviewer-2 Slop Killer (`out/falsification_report.json`) and populate the Slop-Kill Ledger.
 - `python -m engine replay <case_dir>` — Execute blind historical shadow replay (`out/replay_report.json`) with structured `actionable_trace` diagnostics.
-- `python -m engine optimize <case_dir>` — Run the deterministic Pareto trace optimizer (`out/pareto_report.json`; optional `DSPyGEPABackend` when `dspy` is installed).
-- `python -m engine compile <case_dir>` — Emit standalone `compiled/evaluator.py`, locked `compiled/test_replay_regression.py`, portable `compiled/skill/SKILL.md` + `decision_contract.json`, and interactive dark-mode `compiled/rea-canvas.html`.
+- `python -m engine optimize <case_dir>` — Run deterministic Pareto trace optimizer (`out/pareto_report.json`; optional `DSPyGEPABackend` when `dspy` is installed).
+- `python -m engine compile <case_dir>` — Emit `compiled/evaluator.py`, `compiled/test_replay_regression.py`, `compiled/skill/SKILL.md` + `decision_contract.json`, and `compiled/rea-canvas.html`.
 
-Always store private client cases in `cases/` or `private/` (never commit private client data to the repository). Use `--apply-best` on `run-all` when you want to compile the top Pareto-optimal candidate after reviewing its mutations.
+Always store private client or competitor teardowns outside the repository or inside gitignored `cases/` / `private/` directories (never commit private data).

@@ -1,0 +1,98 @@
+{
+  "case_id": "coldchain-refrigeration-vertical",
+  "cases": [
+    {
+      "case_id": "vc_01",
+      "inputs": {
+        "complaint_leak_rate_pct": 34,
+        "manual_admin_ftes": 2,
+        "recurring_contract_value_aud": 320000,
+        "gross_margin_pct": 27,
+        "has_mandatory_compliance_logs": true
+      },
+      "expected_decision": "APPROVE",
+      "notes": "Classic regional hospital/supermarket SLA operator with high bleed."
+    },
+    {
+      "case_id": "vc_02",
+      "inputs": {
+        "complaint_leak_rate_pct": 28,
+        "manual_admin_ftes": 1,
+        "recurring_contract_value_aud": 210000,
+        "gross_margin_pct": 24,
+        "has_mandatory_compliance_logs": true
+      },
+      "expected_decision": "APPROVE",
+      "notes": "Mid-size multi-site coldroom operator."
+    },
+    {
+      "case_id": "vc_03",
+      "inputs": {
+        "complaint_leak_rate_pct": 18,
+        "manual_admin_ftes": 2,
+        "recurring_contract_value_aud": 260000,
+        "gross_margin_pct": 26,
+        "has_mandatory_compliance_logs": true
+      },
+      "expected_decision": "APPROVE",
+      "notes": "18% bleed rate still hurts materially \u2014 baseline 25% threshold is too strict."
+    },
+    {
+      "case_id": "vc_04",
+      "inputs": {
+        "complaint_leak_rate_pct": 16,
+        "manual_admin_ftes": 1,
+        "recurring_contract_value_aud": 195000,
+        "gross_margin_pct": 23,
+        "has_mandatory_compliance_logs": true
+      },
+      "expected_decision": "APPROVE",
+      "notes": "16% bleed rate with $195k SLA book \u2014 baseline 25% misses it."
+    },
+    {
+      "case_id": "vc_05",
+      "inputs": {
+        "complaint_leak_rate_pct": 6,
+        "manual_admin_ftes": 1,
+        "recurring_contract_value_aud": 240000,
+        "gross_margin_pct": 26,
+        "has_mandatory_compliance_logs": true
+      },
+      "expected_decision": "REJECT",
+      "notes": "Already tightly run operator (6% leak rate) \u2014 low urgency."
+    },
+    {
+      "case_id": "vc_06",
+      "inputs": {
+        "complaint_leak_rate_pct": 32,
+        "manual_admin_ftes": 2,
+        "recurring_contract_value_aud": 80000,
+        "gross_margin_pct": 12,
+        "has_mandatory_compliance_logs": true
+      },
+      "expected_decision": "REJECT",
+      "notes": "Low-margin reactive commodity installer (12% margin)."
+    },
+    {
+      "case_id": "vc_07",
+      "inputs": {
+        "complaint_leak_rate_pct": 30,
+        "manual_admin_ftes": 1,
+        "recurring_contract_value_aud": 200000,
+        "gross_margin_pct": 25,
+        "has_mandatory_compliance_logs": false
+      },
+      "expected_decision": "REJECT",
+      "notes": "No statutory HACCP/ARCtick audit liability."
+    },
+    {
+      "case_id": "vc_08",
+      "inputs": {
+        "complaint_leak_rate_pct": 29,
+        "manual_admin_ftes": 2
+      },
+      "expected_decision": "ESCALATE_OWNER",
+      "notes": "Missing tender/margin telemetry -> must safely abstain."
+    }
+  ]
+}

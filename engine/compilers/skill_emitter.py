@@ -17,6 +17,7 @@ from engine.compilers.base import CompilerEmitter, register_emitter
 from engine.schema import (
     CertificateReport,
     DecisionGraph,
+    FalsificationReport,
     ReplayCase,
     ReplayReport,
     XrefReport,
@@ -51,6 +52,7 @@ class SkillEmitter(CompilerEmitter):
         out_dir: Path,
         replay_cases: list[ReplayCase] | None = None,
         pareto_report: dict[str, Any] | None = None,
+        falsification_report: FalsificationReport | None = None,
     ) -> list[Path]:
         skill_dir = out_dir / "skill"
         skill_dir.mkdir(parents=True, exist_ok=True)
@@ -93,6 +95,12 @@ class SkillEmitter(CompilerEmitter):
             lines.append(
                 f"- **Xref Contradictions:** `{len(xref_report.contradictions)}` detected"
             )
+        if falsification_report is not None:
+            lines.append(
+                f"- **Reviewer-2 Slop Filter:** `{falsification_report.survived_count}` SURVIVED · "
+                f"`{falsification_report.killed_slop_count}` KILLED_SLOP · "
+                f"`{falsification_report.abstain_count}` ABSTAIN_NO_CONTRAST"
+            )
 
         lines.extend(
             [
@@ -118,8 +126,9 @@ class SkillEmitter(CompilerEmitter):
             for node in proven_nodes:
                 if node.owner_required:
                     continue
+                seam = f" | Counter-seam: _{node.counter_seam}_" if node.counter_seam else ""
                 lines.append(
-                    f"- **`{node.id}` ({node.title})**: Obligation: _{node.obligation}_ | Counterexample check: _{node.counterexample_check}_"
+                    f"- **`{node.id}` ({node.title})**: Obligation: _{node.obligation}_ | Counterexample check: _{node.counterexample_check}_{seam}"
                 )
         else:
             lines.append("- _No fully automated PROVEN nodes._")
@@ -135,6 +144,15 @@ class SkillEmitter(CompilerEmitter):
                 )
         else:
             lines.append("- _No owner-gated or abstaining nodes._")
+
+        if falsification_report is not None and falsification_report.slop_kill_ledger:
+            lines.extend(["", "## Reviewer-2 Slop-Kill Ledger (Rejected / Do Not Ship)", ""])
+            for item in falsification_report.slop_kill_ledger:
+                flags = ", ".join(item.get("slop_flags", [])) or "none"
+                why = " ".join(item.get("reasons", []))
+                lines.append(
+                    f"- **`{item['node_id']}` ({item['title']})** [`{item['status']}` · flags: `{flags}`]: {why}"
+                )
 
         lines.extend(
             [
@@ -197,6 +215,9 @@ class SkillEmitter(CompilerEmitter):
                 }
                 if pareto_report is not None
                 else None
+            ),
+            "falsification": (
+                falsification_report.to_dict() if falsification_report is not None else None
             ),
             "nodes": [n.to_dict() for n in graph.nodes],
         }

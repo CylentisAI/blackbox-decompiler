@@ -18,6 +18,7 @@ from engine.compilers.base import CompilerEmitter, register_emitter
 from engine.schema import (
     CertificateReport,
     DecisionGraph,
+    FalsificationReport,
     ReplayCase,
     ReplayReport,
     XrefReport,
@@ -382,6 +383,7 @@ class EvaluatorEmitter(CompilerEmitter):
         out_dir: Path,
         replay_cases: list[ReplayCase] | None = None,
         pareto_report: dict[str, Any] | None = None,
+        falsification_report: FalsificationReport | None = None,
     ) -> list[Path]:
         out_dir.mkdir(parents=True, exist_ok=True)
         eval_path = out_dir / "evaluator.py"

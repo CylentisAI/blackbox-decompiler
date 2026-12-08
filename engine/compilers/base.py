@@ -9,6 +9,7 @@ from typing import Any, Iterable
 from engine.schema import (
     CertificateReport,
     DecisionGraph,
+    FalsificationReport,
     ReplayCase,
     ReplayReport,
     XrefReport,
@@ -32,6 +33,7 @@ class CompilerEmitter(ABC):
         out_dir: Path,
         replay_cases: list[ReplayCase] | None = None,
         pareto_report: dict[str, Any] | None = None,
+        falsification_report: FalsificationReport | None = None,
     ) -> list[Path]:
         """Emit target artifacts into `out_dir` and return all written file paths."""
 
@@ -71,6 +73,7 @@ def compile_graph(
     *,
     replay_cases: list[ReplayCase] | None = None,
     pareto_report: dict[str, Any] | None = None,
+    falsification_report: FalsificationReport | None = None,
 ) -> dict[str, list[Path]]:
     """Run selected (or all registered) compiler emitters and return written paths."""
     target_dir = Path(out_dir).resolve()
@@ -91,6 +94,7 @@ def compile_graph(
             out_dir=target_dir,
             replay_cases=replay_cases,
             pareto_report=pareto_report,
+            falsification_report=falsification_report,
         )
         emitted[emitter.name] = paths
     return emitted

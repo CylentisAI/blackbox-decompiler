@@ -4,10 +4,11 @@ Commands:
   python -m engine ingest <case_dir>
   python -m engine xref <case_dir>
   python -m engine verify <case_dir>
+  python -m engine falsify <case_dir>
   python -m engine replay <case_dir>
   python -m engine optimize <case_dir>
   python -m engine compile <case_dir>
-  python -m engine run-all <case_dir>
+  python -m engine run-all <case_dir> [--apply-best] [--prune-slop]
 """
 
 from __future__ import annotations
@@ -21,6 +22,11 @@ from typing import Any
 from engine.adapters import decompile_directory, list_adapters
 from engine.certificates import save_certificate_report, verify_graph
 from engine.compilers import compile_graph, list_emitters
+from engine.falsifier import (
+    falsify_graph,
+    prune_killed_slop,
+    save_falsification_report,
+)
 from engine.optimizer import (
     DSPyGEPABackend,
     ParetoTraceOptimizer,
@@ -30,6 +36,7 @@ from engine.replay import load_replay_cases, run_replay, save_replay_report
 from engine.schema import (
     CertificateReport,
     DecisionGraph,
+    FalsificationReport,
     ReplayReport,
     XrefReport,
     read_json,
@@ -127,6 +134,16 @@ def cmd_verify(
     return cert_report, out_path
 
 
+def cmd_falsify(
+    case_dir: Path,
+    graph: DecisionGraph | None = None,
+) -> tuple[FalsificationReport, Path]:
+    g = graph or _load_or_build_graph(case_dir)
+    report = falsify_graph(g)
+    out_path = save_falsification_report(report, _out_dir(case_dir) / "falsification_report.json")
+    return report, out_path
+
+
 def cmd_replay(
     case_dir: Path,
     graph: DecisionGraph | None = None,
@@ -197,6 +214,7 @@ def cmd_compile(
     xref_report: XrefReport | None = None,
     replay_cases: list[Any] | None = None,
     pareto_report: dict[str, Any] | None = None,
+    falsification_report: FalsificationReport | None = None,
     emitters: list[str] | None = None,
     out_dir: str | None = None,
 ) -> dict[str, list[str]]:
@@ -212,6 +230,13 @@ def cmd_compile(
             CertificateReport.from_dict(read_json(cp))
             if cp.exists()
             else verify_graph(g, case_dir, xref_report=xref_report)
+        )
+    if falsification_report is None:
+        fp = out_meta / "falsification_report.json"
+        falsification_report = (
+            FalsificationReport.from_dict(read_json(fp))
+            if fp.exists()
+            else falsify_graph(g)
         )
     if replay_cases is None and (case_dir / "replay_cases.json").exists():
         replay_cases = load_replay_cases(case_dir / "replay_cases.json")
@@ -235,6 +260,7 @@ def cmd_compile(
         emitters=emitters,
         replay_cases=replay_cases,
         pareto_report=pareto_report,
+        falsification_report=falsification_report,
     )
     return {k: [str(p) for p in v] for k, v in emitted.items()}
 
@@ -245,24 +271,34 @@ def run_all(
     adapters: list[str] | None = None,
     emitters: list[str] | None = None,
     apply_best: bool = False,
+    prune_slop: bool = False,
     out_dir: str | None = None,
 ) -> dict[str, Any]:
     ingest_res = cmd_ingest(case_dir, adapters=adapters)
     graph = _load_or_build_graph(case_dir, adapters=adapters)
     xref_report, xref_path = cmd_xref(case_dir, graph=graph)
     cert_report, cert_path = cmd_verify(case_dir, graph=graph, xref_report=xref_report)
+    fals_report, fals_path = cmd_falsify(case_dir, graph=graph)
+
+    working_graph = prune_killed_slop(graph, fals_report) if prune_slop else graph
+    working_cert = (
+        verify_graph(working_graph, case_dir, xref_report=build_xref(working_graph))
+        if prune_slop and fals_report.killed_slop_count > 0
+        else cert_report
+    )
+
     replay_report, replay_cases, replay_path = cmd_replay(
-        case_dir, graph=graph, cert_report=cert_report
+        case_dir, graph=working_graph, cert_report=working_cert
     )
     pareto_report, pareto_path = cmd_optimize(
         case_dir,
-        graph=graph,
-        cert_report=cert_report,
+        graph=working_graph,
+        cert_report=working_cert,
         replay_report=replay_report,
         replay_cases=replay_cases,
     )
 
-    compiled_graph = graph
+    compiled_graph = working_graph
     compiled_replay = replay_report
     if apply_best and pareto_report and pareto_report.get("pareto_frontier"):
         best_snap = pareto_report["pareto_frontier"][0].get("graph_snapshot")
@@ -270,17 +306,18 @@ def run_all(
             compiled_graph = DecisionGraph.from_dict(best_snap)
             if replay_cases:
                 compiled_replay = run_replay(
-                    compiled_graph, replay_cases, certificate_report=cert_report
+                    compiled_graph, replay_cases, certificate_report=working_cert
                 )
 
     emitted = cmd_compile(
         case_dir,
         graph=compiled_graph,
-        cert_report=cert_report,
+        cert_report=working_cert,
         replay_report=compiled_replay,
         xref_report=xref_report,
         replay_cases=replay_cases,
         pareto_report=pareto_report,
+        falsification_report=fals_report,
         emitters=emitters,
         out_dir=out_dir,
     )
@@ -299,11 +336,20 @@ def run_all(
             "report_path": str(xref_path),
         },
         "certificates": {
-            "proven": cert_report.proven_count,
-            "abstain": cert_report.abstain_count,
-            "unproven": cert_report.unproven_count,
-            "gate_passed": cert_report.gate_passed,
+            "proven": working_cert.proven_count,
+            "abstain": working_cert.abstain_count,
+            "unproven": working_cert.unproven_count,
+            "gate_passed": working_cert.gate_passed,
             "report_path": str(cert_path),
+        },
+        "falsifier": {
+            "survived": fals_report.survived_count,
+            "killed_slop": fals_report.killed_slop_count,
+            "abstain_no_contrast": fals_report.abstain_count,
+            "slop_kill_rate": fals_report.slop_kill_rate,
+            "pruned_for_compile": bool(prune_slop and fals_report.killed_slop_count > 0),
+            "gate_passed": fals_report.gate_passed,
+            "report_path": str(fals_path),
         },
         "replay": (
             {
@@ -349,6 +395,13 @@ def _print_summary_table(summary: dict[str, Any]) -> None:
         f"  Certificates : {cert['proven']} PROVEN | {cert['abstain']} ABSTAIN | "
         f"{cert['unproven']} UNPROVEN (gate_passed={cert['gate_passed']})"
     )
+    if summary.get("falsifier"):
+        fl = summary["falsifier"]
+        pruned_txt = " [slop pruned]" if fl.get("pruned_for_compile") else ""
+        print(
+            f"  Falsifier    : {fl['survived']} SURVIVED | {fl['killed_slop']} KILLED_SLOP | "
+            f"{fl['abstain_no_contrast']} NO_CONTRAST{pruned_txt}"
+        )
     if summary.get("replay"):
         rp = summary["replay"]
         print(
@@ -388,6 +441,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_verify.add_argument("case_dir", type=Path)
     p_verify.add_argument("--json", action="store_true", dest="as_json")
 
+    p_falsify = sub.add_parser("falsify", help="Run Reviewer-2 Adversarial Falsifier (Slop Killer).")
+    p_falsify.add_argument("case_dir", type=Path)
+    p_falsify.add_argument("--json", action="store_true", dest="as_json")
+
     p_replay = sub.add_parser("replay", help="Run blind shadow replay and generate actionable traces.")
     p_replay.add_argument("case_dir", type=Path)
     p_replay.add_argument("--json", action="store_true", dest="as_json")
@@ -403,11 +460,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_comp.add_argument("--out-dir", default=None)
     p_comp.add_argument("--json", action="store_true", dest="as_json")
 
-    p_all = sub.add_parser("run-all", help="Execute full ingest->xref->verify->replay->optimize->compile pipeline.")
+    p_all = sub.add_parser("run-all", help="Execute full ingest->xref->verify->falsify->replay->optimize->compile pipeline.")
     p_all.add_argument("case_dir", type=Path)
     p_all.add_argument("--adapters", nargs="*", choices=list_adapters(), default=None)
     p_all.add_argument("--emitters", nargs="*", choices=list_emitters(), default=None)
     p_all.add_argument("--apply-best", action="store_true", help="Compile the top Pareto-optimal candidate.")
+    p_all.add_argument("--prune-slop", action="store_true", help="Excise KILLED_SLOP nodes before replay, optimization, and compilation.")
     p_all.add_argument("--out-dir", default=None)
     p_all.add_argument("--json", action="store_true", dest="as_json")
 
@@ -445,6 +503,20 @@ def main(argv: list[str] | None = None) -> int:
             "proven": rep.proven_count,
             "abstain": rep.abstain_count,
             "unproven": rep.unproven_count,
+            "gate_passed": rep.gate_passed,
+            "report_path": str(path),
+        }
+        print(json.dumps(out, indent=2))
+        return 0 if rep.gate_passed else 1
+
+    if args.command == "falsify":
+        rep, path = cmd_falsify(case_dir)
+        out = rep.to_dict() if args.as_json else {
+            "case_id": rep.case_id,
+            "survived": rep.survived_count,
+            "killed_slop": rep.killed_slop_count,
+            "abstain_no_contrast": rep.abstain_count,
+            "slop_kill_rate": rep.slop_kill_rate,
             "gate_passed": rep.gate_passed,
             "report_path": str(path),
         }
@@ -501,6 +573,7 @@ def main(argv: list[str] | None = None) -> int:
             adapters=args.adapters,
             emitters=args.emitters,
             apply_best=args.apply_best,
+            prune_slop=args.prune_slop,
             out_dir=args.out_dir,
         )
         if args.as_json:

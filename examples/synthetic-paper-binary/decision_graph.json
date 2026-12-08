@@ -1,0 +1,311 @@
+{
+  "case_id": "vgase-paper-weapon",
+  "domain": "paper_to_weapon_decompilation",
+  "version": "1.0.0",
+  "adapters_used": [
+    "paper_binary"
+  ],
+  "nodes": [
+    {
+      "id": "node_p01_schema_and_span_verifier",
+      "stage": "01-load-bearing-gates",
+      "title": "Deterministic Schema & Source-Span Hash Gate (+18.2pp Combined Lift)",
+      "question": "Does the deployment enforce deterministic typed schema checks (+11.4pp ablation lift) and immutable source-span byte verification (+6.8pp lift) with latency <= 15ms?",
+      "cues": [
+        "ablation_load_bearing",
+        "executable_method_step"
+      ],
+      "predicates": [
+        {
+          "field": "schema_valid",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "span_hash_match",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "verifier_margin",
+          "op": "gte",
+          "value": 0.85
+        }
+      ],
+      "on_pass": "node_p02_assumption_boundary_guard",
+      "on_fail": "REJECT",
+      "on_abstain": "ESCALATE_OWNER",
+      "owner_required": false,
+      "evidence_ids": [
+        "obs_pabl_ablations_vgase_deterministic_schema_ver_001",
+        "obs_pabl_ablations_vgase_evidence_span_hash_gate_002",
+        "obs_palgo_paper_vgase_001",
+        "obs_palgo_paper_vgase_002"
+      ],
+      "obligation": "Removing deterministic schema checks drops accuracy by 11.4pp and removing span-hash verification drops accuracy by 6.8pp at only 4-6ms overhead.",
+      "counterexample_check": "Reject any extraction with schema violations, mismatched source byte hashes, or low verifier margin.",
+      "confounder_check": "Verified over 5 seeds (+/-0.4% std) against 2 cosmetic modules that added 85-145ms for <=0.2pp lift.",
+      "counter_seam": "Ship ONLY the 10ms schema + span-hash verifier; strip 230ms of dead belief-smoother and reranker theatre.",
+      "weight": 1.0
+    },
+    {
+      "id": "node_p02_assumption_boundary_guard",
+      "stage": "02-assumption-boundaries",
+      "title": "OCR Quality & Schema-Drift Boundary Guard",
+      "question": "Are upstream OCR confidence (>=0.92) and schema version alignment verified so VGASE never executes inside its documented failure regime?",
+      "cues": [
+        "hidden_assumption_fragility",
+        "reproducible_artifact"
+      ],
+      "predicates": [
+        {
+          "field": "ocr_confidence",
+          "op": "gte",
+          "value": 0.92
+        },
+        {
+          "field": "schema_version_locked",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "on_pass": "node_p03_theatre_belief_smoother",
+      "on_fail": "ESCALATE_OWNER",
+      "on_abstain": "ESCALATE_OWNER",
+      "owner_required": false,
+      "evidence_ids": [
+        "obs_pasm_paper_vgase_001",
+        "obs_pasm_paper_vgase_002",
+        "obs_pasm_paper_vgase_003"
+      ],
+      "obligation": "Paper limitations prove VGASE degrades under silent schema drift and corrupt OCR digits; route inputs with ocr_confidence < 0.92 to human review.",
+      "counterexample_check": "Escalate any document where OCR confidence falls below 0.92 or schema version is unlocked.",
+      "confounder_check": "Explicitly separates upstream OCR noise from verifier error per Section Limitations.",
+      "counter_seam": "Add a 2-line OCR confidence pre-gate before trusting automated verifier approvals in production.",
+      "weight": 1.0
+    },
+    {
+      "id": "node_p03_theatre_belief_smoother",
+      "stage": "03-cosmetic-math-theatre",
+      "title": "Novel Framework Dempster-Shafer Belief Smoother",
+      "question": "Does adding the principled formulation Dempster-Shafer smoother achieve state-of-the-art performance?",
+      "cues": [
+        "ablation_negligible_theatre"
+      ],
+      "predicates": [
+        {
+          "field": "ds_smoother_enabled",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "on_pass": "APPROVE",
+      "on_fail": "REJECT",
+      "on_abstain": "ESCALATE_OWNER",
+      "owner_required": false,
+      "evidence_ids": [
+        "obs_pabl_ablations_vgase_dempster_shafer_belief_s_003",
+        "obs_pabl_ablations_vgase_cosine_reranker_heuristi_004"
+      ],
+      "obligation": "This novel framework with a principled formulation achieves state-of-the-art performance.",
+      "counterexample_check": "N/A",
+      "weight": 1.0
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "art_sources_ablations_vgase_csv",
+      "adapter": "paper_binary",
+      "path": "sources/ablations_vgase.csv",
+      "sha256": "5358de0f0ffe6739117ad233feed6f2655f6ffce58866020f9f358415893c0ed",
+      "kind": "paper_ablation_table",
+      "metadata": {
+        "row_count": 4
+      },
+      "excerpt": "Ablations (4): 2 load-bearing vs 2 negligible/math-theatre",
+      "extracted_signals": {
+        "component_count": 4,
+        "load_bearing_components": [
+          {
+            "component": "deterministic_schema_verifier",
+            "delta": 11.4,
+            "full_score": 91.4,
+            "without_score": 80.0,
+            "latency_overhead_ms": 4.0,
+            "seeds": 5
+          },
+          {
+            "component": "evidence_span_hash_gate",
+            "delta": 6.8,
+            "full_score": 91.4,
+            "without_score": 84.6,
+            "latency_overhead_ms": 6.0,
+            "seeds": 5
+          }
+        ],
+        "cosmetic_theatre_components": [
+          {
+            "component": "dempster_shafer_belief_smoother",
+            "delta": 0.1,
+            "full_score": 91.4,
+            "without_score": 91.3,
+            "latency_overhead_ms": 145.0,
+            "seeds": 5
+          },
+          {
+            "component": "cosine_reranker_heuristic",
+            "delta": 0.2,
+            "full_score": 91.4,
+            "without_score": 91.2,
+            "latency_overhead_ms": 85.0,
+            "seeds": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "art_sources_paper_vgase_md",
+      "adapter": "paper_binary",
+      "path": "sources/paper_vgase.md",
+      "sha256": "9e5e1e4fb8ec0ab9f2fae920484c34aaa685edc8ddc229b85d88bd99e5190116",
+      "kind": "paper_specification",
+      "metadata": {
+        "title": "Verifier-Guided Abstention for Structured Extraction (VGASE \u2014 Synthetic ML Fixture)",
+        "has_code_repo": true,
+        "has_real_world_eval": true
+      },
+      "excerpt": "Paper 'Verifier-Guided Abstention for Structured Extraction (VGASE \u2014 Synthetic ML Fixture)': 3 method steps, 3 hidden assumptions/limitations, code=True",
+      "extracted_signals": {
+        "algo_step_count": 3,
+        "algo_steps": [
+          "1. Parse candidate extraction output against a deterministic typed JSON schema gate.",
+          "2. Verify every cited source span hash against immutable source bytes on disk.",
+          "3. Abstain to human review whenever verifier confidence margin falls below tau or any span hash mismatches."
+        ],
+        "assumption_count": 3,
+        "assumptions": [
+          "- Assumes target output schema is explicitly versioned before inference; degrades when downstream column semantics shift silently.",
+          "- Fails when optical OCR noise corrupts line-item digits upstream of the span verifier.",
+          "- Limitation: requires deterministic access to raw source bytes; does not handle closed-API summaries without source spans."
+        ],
+        "code_urls": [
+          "https://github.com/example-research/vgase-bench"
+        ],
+        "has_variance_reporting": true,
+        "has_real_world_eval": true
+      }
+    }
+  ],
+  "observations": [
+    {
+      "id": "obs_pabl_ablations_vgase_deterministic_schema_ver_001",
+      "artifact_id": "art_sources_ablations_vgase_csv",
+      "span": "ablation:deterministic_schema_verifier",
+      "actor": "ablation_evaluator",
+      "cue": "ablation_load_bearing",
+      "action": "full=91.4; without=80.0; delta=11.4; latency_ms=4.0; seeds=5",
+      "outcome": "load_bearing_lift (+11.4pts)",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_pabl_ablations_vgase_evidence_span_hash_gate_002",
+      "artifact_id": "art_sources_ablations_vgase_csv",
+      "span": "ablation:evidence_span_hash_gate",
+      "actor": "ablation_evaluator",
+      "cue": "ablation_load_bearing",
+      "action": "full=91.4; without=84.6; delta=6.8; latency_ms=6.0; seeds=5",
+      "outcome": "load_bearing_lift (+6.8pts)",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_pabl_ablations_vgase_dempster_shafer_belief_s_003",
+      "artifact_id": "art_sources_ablations_vgase_csv",
+      "span": "ablation:dempster_shafer_belief_smoother",
+      "actor": "ablation_evaluator",
+      "cue": "ablation_negligible_theatre",
+      "action": "full=91.4; without=91.3; delta=0.1; latency_ms=145.0; seeds=5",
+      "outcome": "negligible_or_negative_lift (+0.1) \u2014 candidate math theatre",
+      "polarity": "loss"
+    },
+    {
+      "id": "obs_pabl_ablations_vgase_cosine_reranker_heuristi_004",
+      "artifact_id": "art_sources_ablations_vgase_csv",
+      "span": "ablation:cosine_reranker_heuristic",
+      "actor": "ablation_evaluator",
+      "cue": "ablation_negligible_theatre",
+      "action": "full=91.4; without=91.2; delta=0.2; latency_ms=85.0; seeds=5",
+      "outcome": "negligible_or_negative_lift (+0.2) \u2014 candidate math theatre",
+      "polarity": "loss"
+    },
+    {
+      "id": "obs_palgo_paper_vgase_001",
+      "artifact_id": "art_sources_paper_vgase_md",
+      "span": "method:step_1",
+      "actor": "paper_author",
+      "cue": "executable_method_step",
+      "action": "1. Parse candidate extraction output against a deterministic typed JSON schema gate.",
+      "outcome": "candidate_deployable_mechanism",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_palgo_paper_vgase_002",
+      "artifact_id": "art_sources_paper_vgase_md",
+      "span": "method:step_2",
+      "actor": "paper_author",
+      "cue": "executable_method_step",
+      "action": "2. Verify every cited source span hash against immutable source bytes on disk.",
+      "outcome": "candidate_deployable_mechanism",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_palgo_paper_vgase_003",
+      "artifact_id": "art_sources_paper_vgase_md",
+      "span": "method:step_3",
+      "actor": "paper_author",
+      "cue": "executable_method_step",
+      "action": "3. Abstain to human review whenever verifier confidence margin falls below tau or any span hash mismatches.",
+      "outcome": "candidate_deployable_mechanism",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_pasm_paper_vgase_001",
+      "artifact_id": "art_sources_paper_vgase_md",
+      "span": "assumption:1",
+      "actor": "reviewer_2",
+      "cue": "hidden_assumption_fragility",
+      "action": "- Assumes target output schema is explicitly versioned before inference; degrades when downstream column semantics shift silently.",
+      "outcome": "deployment_boundary_constraint",
+      "polarity": "revision"
+    },
+    {
+      "id": "obs_pasm_paper_vgase_002",
+      "artifact_id": "art_sources_paper_vgase_md",
+      "span": "assumption:2",
+      "actor": "reviewer_2",
+      "cue": "hidden_assumption_fragility",
+      "action": "- Fails when optical OCR noise corrupts line-item digits upstream of the span verifier.",
+      "outcome": "deployment_boundary_constraint",
+      "polarity": "revision"
+    },
+    {
+      "id": "obs_pasm_paper_vgase_003",
+      "artifact_id": "art_sources_paper_vgase_md",
+      "span": "assumption:3",
+      "actor": "reviewer_2",
+      "cue": "hidden_assumption_fragility",
+      "action": "- Limitation: requires deterministic access to raw source bytes; does not handle closed-API summaries without source spans.",
+      "outcome": "deployment_boundary_constraint",
+      "polarity": "revision"
+    },
+    {
+      "id": "obs_prepro_paper_vgase_001",
+      "artifact_id": "art_sources_paper_vgase_md",
+      "span": "paper:reproducibility_audit",
+      "actor": "reviewer_2",
+      "cue": "reproducible_artifact",
+      "action": "code_urls=1, has_variance=True, real_world_eval=True",
+      "outcome": "verified_reproducible_baseline",
+      "polarity": "win"
+    }
+  ]
+}

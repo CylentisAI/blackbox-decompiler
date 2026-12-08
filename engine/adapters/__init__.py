@@ -14,6 +14,8 @@ from engine.adapters.base import (
 from engine.adapters.course_binary import CourseBinaryAdapter
 from engine.adapters.funnel_binary import FunnelBinaryAdapter
 from engine.adapters.ops_binary import OpsBinaryAdapter
+from engine.adapters.paper_binary import PaperBinaryAdapter
+from engine.adapters.vertical_binary import VerticalBinaryAdapter
 
 __all__ = [
     "ADAPTER_REGISTRY",
@@ -21,6 +23,8 @@ __all__ = [
     "CourseBinaryAdapter",
     "FunnelBinaryAdapter",
     "OpsBinaryAdapter",
+    "PaperBinaryAdapter",
+    "VerticalBinaryAdapter",
     "decompile_directory",
     "get_adapter",
     "list_adapters",

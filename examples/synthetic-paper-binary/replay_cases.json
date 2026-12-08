@@ -1,0 +1,99 @@
+{
+  "case_id": "vgase-paper-weapon",
+  "cases": [
+    {
+      "case_id": "pg_01",
+      "inputs": {
+        "schema_valid": true,
+        "span_hash_match": true,
+        "verifier_margin": 0.93,
+        "ocr_confidence": 0.97,
+        "schema_version_locked": true
+      },
+      "expected_decision": "APPROVE",
+      "notes": "Clean high-margin verified extraction."
+    },
+    {
+      "case_id": "pg_02",
+      "inputs": {
+        "schema_valid": true,
+        "span_hash_match": true,
+        "verifier_margin": 0.88,
+        "ocr_confidence": 0.95,
+        "schema_version_locked": true
+      },
+      "expected_decision": "APPROVE",
+      "notes": "Strong verified extraction."
+    },
+    {
+      "case_id": "pg_03",
+      "inputs": {
+        "schema_valid": true,
+        "span_hash_match": true,
+        "verifier_margin": 0.78,
+        "ocr_confidence": 0.96,
+        "schema_version_locked": true
+      },
+      "expected_decision": "APPROVE",
+      "notes": "Valid at 0.78 margin \u2014 baseline 0.85 threshold is over-tight."
+    },
+    {
+      "case_id": "pg_04",
+      "inputs": {
+        "schema_valid": true,
+        "span_hash_match": true,
+        "verifier_margin": 0.75,
+        "ocr_confidence": 0.94,
+        "schema_version_locked": true
+      },
+      "expected_decision": "APPROVE",
+      "notes": "Valid at 0.75 margin \u2014 baseline 0.85 threshold misses it."
+    },
+    {
+      "case_id": "pg_05",
+      "inputs": {
+        "schema_valid": true,
+        "span_hash_match": true,
+        "verifier_margin": 0.52,
+        "ocr_confidence": 0.96,
+        "schema_version_locked": true
+      },
+      "expected_decision": "REJECT",
+      "notes": "Low verifier margin (0.52) -> true failure."
+    },
+    {
+      "case_id": "pg_06",
+      "inputs": {
+        "schema_valid": true,
+        "span_hash_match": false,
+        "verifier_margin": 0.94,
+        "ocr_confidence": 0.98,
+        "schema_version_locked": true
+      },
+      "expected_decision": "REJECT",
+      "notes": "Hallucinated span hash mismatch."
+    },
+    {
+      "case_id": "pg_07",
+      "inputs": {
+        "schema_valid": true,
+        "span_hash_match": true,
+        "verifier_margin": 0.91,
+        "ocr_confidence": 0.81,
+        "schema_version_locked": true
+      },
+      "expected_decision": "ESCALATE_OWNER",
+      "notes": "Corrupt OCR regime (<0.92) -> escalate safely."
+    },
+    {
+      "case_id": "pg_08",
+      "inputs": {
+        "schema_valid": true,
+        "span_hash_match": true,
+        "verifier_margin": 0.9
+      },
+      "expected_decision": "ESCALATE_OWNER",
+      "notes": "Missing OCR telemetry -> must abstain safely."
+    }
+  ]
+}

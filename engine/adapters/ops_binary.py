@@ -77,10 +77,21 @@ class OpsBinaryAdapter(BinaryAdapter):
         tokens = set(re.split(r"[^a-z0-9]+", path.stem.lower()))
         if name.startswith("before.") or name.startswith("after.") or "_before." in name or "_after." in name:
             return True
+        reserved_other = {
+            "lesson", "lessons", "module", "modules", "course", "caption",
+            "video", "hook", "storyboard",
+            "vertical", "industry", "review", "reviews", "complaint", "complaints",
+            "tender", "tenders", "award", "awards", "hiring", "jobs", "jobspec",
+            "economics", "regulation", "regulations", "compliance",
+            "paper", "arxiv", "ablation", "ablations", "benchmark", "benchmarks",
+            "method", "limitations", "neurips", "iclr", "icml",
+        }
         if suffix in (".csv", ".tsv"):
+            if tokens & reserved_other:
+                return False
             return True
         if suffix in (".txt", ".md"):
-            if tokens & {"lesson", "lessons", "module", "modules", "course", "caption", "video", "hook", "storyboard"}:
+            if tokens & reserved_other:
                 return False
             return True
         if suffix == ".json":

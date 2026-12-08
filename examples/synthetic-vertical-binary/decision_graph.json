@@ -1,0 +1,392 @@
+{
+  "case_id": "coldchain-refrigeration-vertical",
+  "domain": "vertical_decompilation",
+  "version": "1.0.0",
+  "adapters_used": [
+    "vertical_binary"
+  ],
+  "nodes": [
+    {
+      "id": "node_v01_bleed_and_headcount_pain",
+      "stage": "01-operational-bleed",
+      "title": "After-Hours Bleed & Manual Coordinator Payroll Gate",
+      "question": "Does the operator exhibit verified operational bleed (missed emergency calls or >48h quote lag) and >=1 FTE spent on manual Simpro/Xero re-keying?",
+      "cues": [
+        "review_leak:missed_calls",
+        "review_leak:slow_quoting",
+        "manual_bottleneck_hire"
+      ],
+      "predicates": [
+        {
+          "field": "complaint_leak_rate_pct",
+          "op": "gte",
+          "value": 25
+        },
+        {
+          "field": "manual_admin_ftes",
+          "op": "gte",
+          "value": 1
+        }
+      ],
+      "on_pass": "node_v02_recurring_sla_margin_seam",
+      "on_fail": "REJECT",
+      "on_abstain": "ESCALATE_OWNER",
+      "owner_required": false,
+      "evidence_ids": [
+        "obs_vrev_reviews_exhaust_southern_cross_coolrooms_001",
+        "obs_vrev_reviews_exhaust_riverina_cold_tech_002",
+        "obs_vrev_reviews_exhaust_bayside_chiller_services_003",
+        "obs_vrev_reviews_exhaust_southern_cross_coolrooms_004",
+        "obs_vjob_hiring_jobs_service_dispatch_coordinator_001",
+        "obs_vjob_hiring_jobs_commercial_admin_billing_off_002"
+      ],
+      "obligation": "Target cold-chain operators bleed $14k+ stock incidents from unanswered after-hours calls and spend $78k-$82k/yr per coordinator re-keying Simpro/Xero job cards.",
+      "counterexample_check": "Reject operators with <10% complaint leak rate or zero dedicated manual dispatch/admin headcount.",
+      "confounder_check": "Contrast 1.5-2.5 star bleed complaints against 5.0 star operators answering 11pm alarms in <45 mins.",
+      "counter_seam": "Deploy after-hours AI voice dispatch + Simpro/Xero job-card sync at <30% the cost of a $82k coordinator hire.",
+      "weight": 1.0
+    },
+    {
+      "id": "node_v02_recurring_sla_margin_seam",
+      "stage": "02-unit-economics",
+      "title": "Preventative SLA Contract & Margin Floor Gate",
+      "question": "Does the operator hold recurring preventative SLA / compliance contracts >= $150k AUD with gross margin >= 20% rather than commodity one-off installs?",
+      "cues": [
+        "high_value_tender_seam"
+      ],
+      "predicates": [
+        {
+          "field": "recurring_contract_value_aud",
+          "op": "gte",
+          "value": 150000
+        },
+        {
+          "field": "gross_margin_pct",
+          "op": "gte",
+          "value": 20
+        }
+      ],
+      "on_pass": "node_v03_statutory_compliance_moat",
+      "on_fail": "REJECT",
+      "on_abstain": "ESCALATE_OWNER",
+      "owner_required": false,
+      "evidence_ids": [
+        "obs_vtnd_tenders_exhaust_regional_hospital_cold_s_001",
+        "obs_vtnd_tenders_exhaust_murray_valley_produce_co_002",
+        "obs_vtnd_tenders_exhaust_coastal_aged_care_group_003"
+      ],
+      "obligation": "Defensible regional cold-chain awards cluster at $195k-$385k preventative SLAs (24.5%-28.5% gross margin), while commodity installs collapse to 11%-13%.",
+      "counterexample_check": "Reject operators dependent on <15% margin one-off reactive installs with no recurring SLA book.",
+      "confounder_check": "Controlled against lost 11.2% commodity fitout and disqualified 13.0% reactive-only tender records.",
+      "counter_seam": "Automate tender pricing & quarterly preventative scheduling directly on top of existing Simpro/MYOB/Xero stack.",
+      "weight": 1.0
+    },
+    {
+      "id": "node_v03_statutory_compliance_moat",
+      "stage": "03-compliance-wedge",
+      "title": "Mandatory ARCtick / HACCP Audit-Trail Wedge",
+      "question": "Is the operator bound by mandatory ARCtick/HACCP audit trails where missing certificates risk $55k statutory fines?",
+      "cues": [
+        "statutory_compliance_moat",
+        "incumbent_stack_lockin"
+      ],
+      "predicates": [
+        {
+          "field": "has_mandatory_compliance_logs",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "on_pass": "node_v04_slop_brand_synergy",
+      "on_fail": "REJECT",
+      "on_abstain": "ESCALATE_OWNER",
+      "owner_required": false,
+      "evidence_ids": [
+        "obs_vreg_regulations_compliance_001"
+      ],
+      "obligation": "Hospital, aged-care, and food-chain coldroom sites face up to $55,000 fines for missing ARCtick/HACCP compliance logs, making automated certificate trails non-optional.",
+      "counterexample_check": "Reject unregulated residential split-system installers with zero statutory HACCP/coldroom audit liability.",
+      "confounder_check": "Separated statutory compliance demand from optional customer-service preferences via regulations_compliance.md.",
+      "counter_seam": "Auto-generate source-cited ARCtick/HACCP certificates on job close before the technician leaves site.",
+      "weight": 1.0
+    },
+    {
+      "id": "node_v04_slop_brand_synergy",
+      "stage": "04-tourist-slop-candidate",
+      "title": "Strong Brand Positioning & Seamless Experience",
+      "question": "Does the business leverage AI to deliver a clear value proposition and seamless experience?",
+      "cues": [
+        "fast_reliable_execution"
+      ],
+      "predicates": [
+        {
+          "field": "has_good_vibes",
+          "op": "exists",
+          "value": true
+        }
+      ],
+      "on_pass": "APPROVE",
+      "on_fail": "REJECT",
+      "on_abstain": "ESCALATE_OWNER",
+      "owner_required": false,
+      "evidence_ids": [
+        "obs_vrev_reviews_exhaust_alpine_commercial_coolin_006"
+      ],
+      "obligation": "Companies with strong brand positioning and a clear value proposition leverage AI for a seamless experience that drives growth.",
+      "counterexample_check": "Poor quality.",
+      "weight": 1.0
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "art_sources_hiring_jobs_json",
+      "adapter": "vertical_binary",
+      "path": "sources/hiring_jobs.json",
+      "sha256": "8fa9e76b159acb4710ea05e2d70f3204f4c662b443de20a6a501bf68db244abb",
+      "kind": "vertical_job_exhaust",
+      "metadata": {
+        "posting_count": 2
+      },
+      "excerpt": "Job exhaust (2 roles): stack=['MYOB', 'Simpro', 'Xero']; salaries=['$78,000', '$82,000']",
+      "extracted_signals": {
+        "posting_count": 2,
+        "incumbent_stack": [
+          "MYOB",
+          "Simpro",
+          "Xero"
+        ],
+        "salary_anchors": [
+          "$78,000",
+          "$82,000"
+        ],
+        "bottleneck_signals": [
+          "manual_admin_headcount",
+          "manual_rekeying"
+        ]
+      }
+    },
+    {
+      "id": "art_sources_regulations_compliance_md",
+      "adapter": "vertical_binary",
+      "path": "sources/regulations_compliance.md",
+      "sha256": "898384176fbd483d379eb9a2c91d9ae339f9fe4ed97ad623781c38e8f351b6eb",
+      "kind": "vertical_economics_and_regs",
+      "metadata": {},
+      "excerpt": "Vertical economics/regulatory exhaust: regs=['ARCtick', 'HACCP', 'Statutory', 'fine up to $55,000'], stack=['AroFlo', 'MYOB', 'Microsoft 365', 'ServiceM8']",
+      "extracted_signals": {
+        "regulatory_hooks": [
+          "ARCtick",
+          "HACCP",
+          "Statutory",
+          "fine up to $55,000"
+        ],
+        "incumbent_stack": [
+          "AroFlo",
+          "MYOB",
+          "Microsoft 365",
+          "ServiceM8",
+          "Simpro",
+          "Xero"
+        ],
+        "scalars": {}
+      }
+    },
+    {
+      "id": "art_sources_reviews_exhaust_json",
+      "adapter": "vertical_binary",
+      "path": "sources/reviews_exhaust.json",
+      "sha256": "04d748f789b921c16900befccecc309715c02c752efacf1418ab3baf3f9b7961",
+      "kind": "vertical_review_exhaust",
+      "metadata": {
+        "review_count": 6
+      },
+      "excerpt": "Reviews (6): 4 bleed leaks (<=3*) vs 2 wins (>=4.5*); top leaks=['billing_dispute', 'compliance_bottleneck', 'missed_calls']",
+      "extracted_signals": {
+        "total_reviews": 6,
+        "low_star_leaks": 4,
+        "high_star_wins": 2,
+        "leak_tag_counts": {
+          "billing_dispute": 1,
+          "compliance_bottleneck": 1,
+          "missed_calls": 1,
+          "scheduling_failure": 1
+        }
+      }
+    },
+    {
+      "id": "art_sources_tenders_exhaust_csv",
+      "adapter": "vertical_binary",
+      "path": "sources/tenders_exhaust.csv",
+      "sha256": "57712ed594e4eb779dc9a4776820b39be2a0b4c4af5fb20ed1375d234259e225",
+      "kind": "vertical_tender_exhaust",
+      "metadata": {
+        "award_count": 5
+      },
+      "excerpt": "Tenders (5): total=$975,000, median=$195,000",
+      "extracted_signals": {
+        "award_count": 5,
+        "total_value_aud": 975000.0,
+        "median_value_aud": 195000.0,
+        "categories": {
+          "preventative_maintenance": 1,
+          "multi_site_coldroom_sla": 1,
+          "haccp_compliance_service": 1,
+          "one_off_install_commodity": 1,
+          "reactive_call_out_only": 1
+        }
+      }
+    }
+  ],
+  "observations": [
+    {
+      "id": "obs_vjob_hiring_jobs_service_dispatch_coordinator_001",
+      "artifact_id": "art_sources_hiring_jobs_json",
+      "span": "job:1 (Service & Dispatch Coordinator ($82,000 + sup)",
+      "actor": "hiring_operator",
+      "cue": "manual_bottleneck_hire",
+      "action": "stack=['Simpro', 'Xero']; salaries=['$82,000']; bottlenecks=['manual_admin_headcount', 'manual_rekeying']",
+      "outcome": "payroll_spent_on_manual_glue",
+      "polarity": "loss"
+    },
+    {
+      "id": "obs_vjob_hiring_jobs_commercial_admin_billing_off_002",
+      "artifact_id": "art_sources_hiring_jobs_json",
+      "span": "job:2 (Commercial Admin & Billing Officer ($78,000))",
+      "actor": "hiring_operator",
+      "cue": "manual_bottleneck_hire",
+      "action": "stack=['MYOB', 'Xero']; salaries=['$78,000']; bottlenecks=['manual_admin_headcount', 'manual_rekeying']",
+      "outcome": "payroll_spent_on_manual_glue",
+      "polarity": "loss"
+    },
+    {
+      "id": "obs_vreg_regulations_compliance_001",
+      "artifact_id": "art_sources_regulations_compliance_md",
+      "span": "regs:regulations_compliance.md",
+      "actor": "regulator",
+      "cue": "statutory_compliance_moat",
+      "action": "regulatory_hooks=['ARCtick', 'HACCP', 'Statutory', 'fine up to $55,000']",
+      "outcome": "non_optional_audit_trail_demand",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_vstack_regulations_compliance_002",
+      "artifact_id": "art_sources_regulations_compliance_md",
+      "span": "stack:regulations_compliance.md",
+      "actor": "incumbent_vendor",
+      "cue": "incumbent_stack_lockin",
+      "action": "incumbent_stack=['AroFlo', 'MYOB', 'Microsoft 365', 'ServiceM8', 'Simpro', 'Xero']",
+      "outcome": "integration_seam_identified",
+      "polarity": "revision"
+    },
+    {
+      "id": "obs_vrev_reviews_exhaust_southern_cross_coolrooms_001",
+      "artifact_id": "art_sources_reviews_exhaust_json",
+      "span": "review:1 (1.5*, Southern Cross Coolrooms)",
+      "actor": "end_customer",
+      "cue": "review_leak:missed_calls",
+      "action": "tags=['missed_calls']; text=Coolroom compressor failed at 9pm Friday. Phone rings out to voicemail and nobody called back until Monday mor",
+      "outcome": "operational_bleed (1.5 stars)",
+      "polarity": "loss"
+    },
+    {
+      "id": "obs_vrev_reviews_exhaust_riverina_cold_tech_002",
+      "artifact_id": "art_sources_reviews_exhaust_json",
+      "span": "review:2 (2.0*, Riverina Cold Tech)",
+      "actor": "end_customer",
+      "cue": "review_leak:unspecified",
+      "action": "tags=[]; text=Waiting two weeks for a quote on a supermarket condenser replacement. Still chasing their office for an update",
+      "outcome": "operational_bleed (2.0 stars)",
+      "polarity": "loss"
+    },
+    {
+      "id": "obs_vrev_reviews_exhaust_bayside_chiller_services_003",
+      "artifact_id": "art_sources_reviews_exhaust_json",
+      "span": "review:3 (2.0*, Bayside Chiller Services)",
+      "actor": "end_customer",
+      "cue": "review_leak:billing_dispute",
+      "action": "tags=['billing_dispute', 'compliance_bottleneck']; text=Wrong invoice sent twice and missing cert for our quarterly HACCP compliance audit. Office blames paper job ca",
+      "outcome": "operational_bleed (2.0 stars)",
+      "polarity": "loss"
+    },
+    {
+      "id": "obs_vrev_reviews_exhaust_southern_cross_coolrooms_004",
+      "artifact_id": "art_sources_reviews_exhaust_json",
+      "span": "review:4 (2.5*, Southern Cross Coolrooms)",
+      "actor": "end_customer",
+      "cue": "review_leak:scheduling_failure",
+      "action": "tags=['scheduling_failure']; text=Tech rescheduled twice with zero notice. Dispatch chaos every summer peak.",
+      "outcome": "operational_bleed (2.5 stars)",
+      "polarity": "loss"
+    },
+    {
+      "id": "obs_vrev_reviews_exhaust_alpine_commercial_coolin_005",
+      "artifact_id": "art_sources_reviews_exhaust_json",
+      "span": "review:5 (5.0*, Alpine Commercial Cooling)",
+      "actor": "end_customer",
+      "cue": "fast_reliable_execution",
+      "action": "Answered our 11pm alarm call on the first ring, dispatched an ARCtick tech in 45 minutes, and emailed the comp",
+      "outcome": "retained_customer (5.0 stars)",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_vrev_reviews_exhaust_alpine_commercial_coolin_006",
+      "artifact_id": "art_sources_reviews_exhaust_json",
+      "span": "review:6 (5.0*, Alpine Commercial Cooling)",
+      "actor": "end_customer",
+      "cue": "fast_reliable_execution",
+      "action": "Preventative maintenance quote turned around in 3 hours with exact compressor serial tracking and clean Xero i",
+      "outcome": "retained_customer (5.0 stars)",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_vtnd_tenders_exhaust_regional_hospital_cold_s_001",
+      "artifact_id": "art_sources_tenders_exhaust_csv",
+      "span": "tender:1 (Regional Hospital Cold Storage Network)",
+      "actor": "procurement_market",
+      "cue": "high_value_tender_seam",
+      "action": "category=preventative_maintenance; value_aud=385000.0; margin_pct=28.5; status=awarded",
+      "outcome": "defensible_award (val=385000.0, margin=28.5%)",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_vtnd_tenders_exhaust_murray_valley_produce_co_002",
+      "artifact_id": "art_sources_tenders_exhaust_csv",
+      "span": "tender:2 (Murray Valley Produce Co-op)",
+      "actor": "procurement_market",
+      "cue": "high_value_tender_seam",
+      "action": "category=multi_site_coldroom_sla; value_aud=240000.0; margin_pct=26.0; status=awarded",
+      "outcome": "defensible_award (val=240000.0, margin=26.0%)",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_vtnd_tenders_exhaust_coastal_aged_care_group_003",
+      "artifact_id": "art_sources_tenders_exhaust_csv",
+      "span": "tender:3 (Coastal Aged Care Group)",
+      "actor": "procurement_market",
+      "cue": "high_value_tender_seam",
+      "action": "category=haccp_compliance_service; value_aud=195000.0; margin_pct=24.5; status=awarded",
+      "outcome": "defensible_award (val=195000.0, margin=24.5%)",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_vtnd_tenders_exhaust_discount_warehouse_fitou_004",
+      "artifact_id": "art_sources_tenders_exhaust_csv",
+      "span": "tender:4 (Discount Warehouse Fitout)",
+      "actor": "procurement_market",
+      "cue": "low_margin_or_lost_tender",
+      "action": "category=one_off_install_commodity; value_aud=110000.0; margin_pct=11.2; status=lost",
+      "outcome": "tender_bleed (val=110000.0, margin=11.2%, status=lost)",
+      "polarity": "loss"
+    },
+    {
+      "id": "obs_vtnd_tenders_exhaust_quickmart_strip_mall_005",
+      "artifact_id": "art_sources_tenders_exhaust_csv",
+      "span": "tender:5 (QuickMart Strip Mall)",
+      "actor": "procurement_market",
+      "cue": "low_margin_or_lost_tender",
+      "action": "category=reactive_call_out_only; value_aud=45000.0; margin_pct=13.0; status=disqualified",
+      "outcome": "tender_bleed (val=45000.0, margin=13.0%, status=disqualified)",
+      "polarity": "loss"
+    }
+  ]
+}

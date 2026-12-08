@@ -26,12 +26,16 @@ PredicateOp = Literal[
     "exists",
 ]
 CertificateStatus = Literal["PROVEN", "UNPROVEN", "ABSTAIN"]
+FalsificationStatus = Literal["SURVIVED", "KILLED_SLOP", "ABSTAIN_NO_CONTRAST"]
 
 VALID_POLARITIES: frozenset[str] = frozenset({"win", "loss", "neutral", "revision"})
 VALID_OPS: frozenset[str] = frozenset(
     {"eq", "neq", "gt", "gte", "lt", "lte", "in", "contains", "regex", "exists"}
 )
 VALID_CERT_STATUSES: frozenset[str] = frozenset({"PROVEN", "UNPROVEN", "ABSTAIN"})
+VALID_FALSIFICATION_STATUSES: frozenset[str] = frozenset(
+    {"SURVIVED", "KILLED_SLOP", "ABSTAIN_NO_CONTRAST"}
+)
 
 
 def sha256_file(path: Path) -> str:
@@ -164,6 +168,8 @@ class DecisionNode:
     evidence_ids: list[str] = field(default_factory=list)
     obligation: str = ""
     counterexample_check: str = ""
+    confounder_check: str = ""
+    counter_seam: str = ""
     weight: float = 1.0
 
     def to_dict(self) -> dict[str, Any]:
@@ -187,6 +193,8 @@ class DecisionNode:
             evidence_ids=[str(e) for e in data.get("evidence_ids", [])],
             obligation=str(data.get("obligation", "")),
             counterexample_check=str(data.get("counterexample_check", "")),
+            confounder_check=str(data.get("confounder_check", "")),
+            counter_seam=str(data.get("counter_seam", "")),
             weight=float(data.get("weight", 1.0)),
         )
 
@@ -501,4 +509,85 @@ class ParetoCandidate:
             complexity=int(data.get("complexity", 0)),
             is_pareto_optimal=bool(data.get("is_pareto_optimal", False)),
             graph_snapshot=data.get("graph_snapshot"),
+        )
+
+
+@dataclass
+class FalsificationVerdict:
+    node_id: str
+    title: str
+    status: FalsificationStatus
+    generality_risk: float = 0.0
+    specificity_score: float = 1.0
+    has_differential_contrast: bool = True
+    contrast_summary: str = ""
+    confounder_status: str = "checked"
+    slop_flags: list[str] = field(default_factory=list)
+    reasons: list[str] = field(default_factory=list)
+    remediation: str = ""
+
+    def __post_init__(self) -> None:
+        if self.status not in VALID_FALSIFICATION_STATUSES:
+            raise ValueError(
+                f"Invalid falsification status {self.status!r}; "
+                f"expected one of {sorted(VALID_FALSIFICATION_STATUSES)}"
+            )
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> FalsificationVerdict:
+        return cls(
+            node_id=str(data["node_id"]),
+            title=str(data.get("title", "")),
+            status=data["status"],
+            generality_risk=float(data.get("generality_risk", 0.0)),
+            specificity_score=float(data.get("specificity_score", 1.0)),
+            has_differential_contrast=bool(data.get("has_differential_contrast", True)),
+            contrast_summary=str(data.get("contrast_summary", "")),
+            confounder_status=str(data.get("confounder_status", "checked")),
+            slop_flags=[str(f) for f in data.get("slop_flags", [])],
+            reasons=[str(r) for r in data.get("reasons", [])],
+            remediation=str(data.get("remediation", "")),
+        )
+
+
+@dataclass
+class FalsificationReport:
+    case_id: str
+    survived_count: int
+    killed_slop_count: int
+    abstain_count: int
+    slop_kill_rate: float
+    gate_passed: bool
+    verdicts: list[FalsificationVerdict] = field(default_factory=list)
+    slop_kill_ledger: list[dict[str, Any]] = field(default_factory=list)
+
+    def by_node_id(self) -> dict[str, FalsificationVerdict]:
+        return {v.node_id: v for v in self.verdicts}
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "case_id": self.case_id,
+            "survived_count": self.survived_count,
+            "killed_slop_count": self.killed_slop_count,
+            "abstain_count": self.abstain_count,
+            "slop_kill_rate": self.slop_kill_rate,
+            "gate_passed": self.gate_passed,
+            "verdicts": [v.to_dict() for v in self.verdicts],
+            "slop_kill_ledger": list(self.slop_kill_ledger),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> FalsificationReport:
+        return cls(
+            case_id=str(data["case_id"]),
+            survived_count=int(data["survived_count"]),
+            killed_slop_count=int(data["killed_slop_count"]),
+            abstain_count=int(data["abstain_count"]),
+            slop_kill_rate=float(data.get("slop_kill_rate", 0.0)),
+            gate_passed=bool(data.get("gate_passed", False)),
+            verdicts=[FalsificationVerdict.from_dict(v) for v in data.get("verdicts", [])],
+            slop_kill_ledger=list(data.get("slop_kill_ledger", [])),
         )

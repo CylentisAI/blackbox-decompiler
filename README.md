@@ -62,37 +62,43 @@ The [ICM baseline](https://github.com/RinDig/icm-architect/tree/8bc2f5610d3843b3
 
 ---
 
-## REA + NeurIPS Workflow Reverse-Engineering Engine (`engine/`)
+## REA + NeurIPS Anti-Slop Reverse-Engineering Engine (`engine/`)
 
-In addition to the manual and agent-guided course distillation workflow above, this fork includes a zero-dependency Python 3.11+ **Workflow Reverse-Engineering Engine** (`engine/`) that treats operational artifacts, ad funnels, and course archives like binaries to decompile, verify, replay, optimize, and compile into runnable deliverables.
+In addition to the manual and agent-guided course distillation workflow above, this fork includes a zero-dependency Python 3.11+ **Anti-Slop Reverse-Engineering Engine** (`engine/`) that treats opaque businesses, unfamiliar industries, frontier ML papers, and course archives like binaries to decompile, cross-reference, falsify, replay, Pareto-optimize, and compile into runnable deliverables.
 
 ### Architecture
 
-1. **Pluggable Binary Decompiler Adapters (`engine/adapters/`)**
-   - `funnel_binary`: Decompiles Meta Ad Library JSON exports (ranks by active longevity days, extracts qualifier/CTA/hook patterns and video hook timestamps `0-3s`, `3-15s`, `15-45s`), landing page HTML DOM friction (nav links, forms, competing CTAs, escape hatches, proof markers), and video scripts.
-   - `ops_binary`: Decompiles operational transcripts/emails, CSV/TSV ledgers (numeric stats, margin variance, policy exceptions), and `before.*` / `after.*` revision pairs (exact structural diffs surfacing tacit human corrections).
-   - `course_binary`: Bridges `course-extractor` packages, lesson Markdown/JSON, and WebVTT/SRT captions into the canonical `SourceArtifact` + `Observation` schema.
+1. **Five Pluggable Binary Decompiler Adapters (`engine/adapters/`)**
+   - `funnel_binary` *(Operator Mode)*: Decompiles Meta Ad Library longevity cohorts (active vs inactive polarity, qualifier/CTA/hook patterns, video hook timestamps `0-3s`, `3-15s`, `15-45s`) and landing page DOM/JS friction (nav links, forms, JS Calendly/Cal.com embeds, escape hatches, proof markers).
+   - `ops_binary` *(Operator Mode)*: Decompiles operational transcripts/emails, CSV/TSV ledgers (margin variance, policy exceptions), and `before.*` / `after.*` revision pairs (structural diffs surfacing tacit human corrections).
+   - `vertical_binary` *(Vertical Mode)*: Decompiles unfamiliar industries from raw economic exhaust — 1–3★ review complaint leaks vs 5★ wins, procurement/tender awards & margin spreads, job-ad manual bottleneck specs & incumbent software stacks, and statutory compliance traps.
+   - `paper_binary` *(Paper → Weapon Mode)*: Decompiles NeurIPS / ICLR / arXiv papers & ablation tables — separates load-bearing algorithmic gains (`ablation_load_bearing`) from cosmetic math theatre (`ablation_negligible_theatre`), extracts hidden assumptions/limitations, and audits reproducibility.
+   - `course_binary` *(Course Mode)*: Bridges `course-extractor` packages, lesson Markdown/JSON, and WebVTT/SRT captions into the canonical `SourceArtifact` + `Observation` schema.
 2. **Cross-Reference & Contradiction Engine (`engine/xref.py`)**
    - Links `cues -> observations -> decision_nodes -> outcomes`, computes outcome lift, and flags actor conflicts, rule/revision conflicts, and orphan decisions.
 3. **Formal Claim-Obligation-Certificate Verifier (`engine/certificates.py`)**
    - Audits every `DecisionNode` against live files on disk via SHA-256 tamper verification, checks non-empty `obligation` and `counterexample_check`, and automatically downgrades any node with unresolved Xref contradictions from `PROVEN` to `ABSTAIN`.
-4. **Historical Shadow Replay & Diff Harness (`engine/replay.py`)**
-   - Evaluates a `DecisionGraph` blind on `replay_cases.json` (never guessing on missing fields or non-`PROVEN` certificates) and produces structured `actionable_trace` diagnostics for every mismatch.
-5. **Pluggable Pareto Trace Optimizer (`engine/optimizer.py`)**
+4. **Reviewer-2 Adversarial Falsifier / Slop Killer (`engine/falsifier.py`)**
+   - Mechanically kills tourist/brochure platitudes, vacuous counterexamples, and negligible-ablation math theatre (`KILLED_SLOP`), downgrades single-polarity zero-contrast claims (`ABSTAIN_NO_CONTRAST`), flags survivorship bias when `confounder_check` is missing, and emits a permanent **Slop-Kill Ledger** rendered on `rea-canvas.html` and compiled `SKILL.md`. Passing `--prune-slop` excises killed nodes and stitches surviving routing before replay and compilation.
+5. **Historical Shadow Replay & Diff Harness (`engine/replay.py`)**
+   - Evaluates a `DecisionGraph` blind on `replay_cases.json` (never guessing on missing fields, non-`PROVEN` certificates, or falsified nodes) and produces structured `actionable_trace` diagnostics for every mismatch.
+6. **Pluggable Pareto Trace Optimizer (`engine/optimizer.py`)**
    - Built-in deterministic offline `ParetoTraceOptimizer` mutates thresholds, predicates, and abstention boundaries from `actionable_trace` failures and computes the non-dominated Pareto frontier over `(accuracy ↑, false_positive_rate ↓, complexity ↓)`.
    - Optional `DSPyGEPABackend` hook wires `dspy.GEPA` reflection when `dspy` and an API key are installed.
-6. **Pluggable Multi-Target Compilers (`engine/compilers/`)**
+7. **Pluggable Multi-Target Compilers (`engine/compilers/`)**
    - `evaluator`: Emits standalone zero-dependency `compiled/evaluator.py` + locked `compiled/test_replay_regression.py`.
-   - `skill`: Emits portable `compiled/skill/SKILL.md` + `compiled/skill/decision_contract.json`.
-   - `canvas`: Emits a dark-mode interactive `compiled/rea-canvas.html` telemetry and drilldown viewer.
+   - `skill`: Emits portable `compiled/skill/SKILL.md` + `compiled/skill/decision_contract.json` (including `counter_seam` levers and the Slop-Kill Ledger).
+   - `canvas`: Emits a dark-mode interactive `compiled/rea-canvas.html` telemetry viewer with live certificate filters, Xref contradictions, Reviewer-2 Slop-Kill Ledger, Replay Trace drilldown, and Pareto Frontier table.
 
 ### Quickstart CLI
 
-Run the full pipeline end-to-end on either of the bundled synthetic fixtures:
+Run the full pipeline end-to-end across all four bundled synthetic fixtures:
 
 ```sh
-python -m engine run-all examples/synthetic-funnel-binary
-python -m engine run-all examples/synthetic-ops-binary
+python -m engine run-all examples/synthetic-funnel-binary --apply-best
+python -m engine run-all examples/synthetic-ops-binary --apply-best
+python -m engine run-all examples/synthetic-vertical-binary --prune-slop --apply-best
+python -m engine run-all examples/synthetic-paper-binary --prune-slop --apply-best
 ```
 
 Or run individual stages:
@@ -101,12 +107,13 @@ Or run individual stages:
 python -m engine ingest <case_dir>
 python -m engine xref <case_dir>
 python -m engine verify <case_dir>
+python -m engine falsify <case_dir>
 python -m engine replay <case_dir>
 python -m engine optimize <case_dir>
 python -m engine compile <case_dir>
 ```
 
-Keep private client extractions inside `cases/` or `private/` (both strictly `.gitignore`d so real client data is never committed).
+Keep private client or competitor extractions inside `cases/` or `private/` (both strictly `.gitignore`d so real client data is never committed).
 
 ### Running Tests
 

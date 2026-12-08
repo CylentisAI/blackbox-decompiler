@@ -21,6 +21,7 @@ from engine.compilers.base import CompilerEmitter, register_emitter
 from engine.schema import (
     CertificateReport,
     DecisionGraph,
+    FalsificationReport,
     ReplayCase,
     ReplayReport,
     XrefReport,
@@ -47,18 +48,22 @@ class CanvasEmitter(CompilerEmitter):
         out_dir: Path,
         replay_cases: list[ReplayCase] | None = None,
         pareto_report: dict[str, Any] | None = None,
+        falsification_report: FalsificationReport | None = None,
     ) -> list[Path]:
         out_dir.mkdir(parents=True, exist_ok=True)
         canvas_path = out_dir / "rea-canvas.html"
 
         cert_map = cert_report.by_node_id()
+        fals_map = falsification_report.by_node_id() if falsification_report else {}
         support_counts = xref_report.decision_support_counts if xref_report else {}
         contradictions = [c.to_dict() for c in xref_report.contradictions] if xref_report else []
         diffs = [d.to_dict() for d in replay_report.diffs] if replay_report else []
+        slop_ledger = list(falsification_report.slop_kill_ledger) if falsification_report else []
 
         nodes_view = []
         for node in graph.nodes:
             cert = cert_map.get(node.id)
+            verdict = fals_map.get(node.id)
             nodes_view.append(
                 {
                     "id": node.id,
@@ -66,6 +71,11 @@ class CanvasEmitter(CompilerEmitter):
                     "title": node.title,
                     "question": node.question,
                     "status": cert.status if cert else "UNPROVEN",
+                    "falsification_status": verdict.status if verdict else "SURVIVED",
+                    "specificity_score": verdict.specificity_score if verdict else None,
+                    "contrast_summary": verdict.contrast_summary if verdict else "",
+                    "confounder_check": node.confounder_check,
+                    "counter_seam": node.counter_seam,
                     "reasons": cert.reasons if cert else [],
                     "artifact_hashes": cert.artifact_hashes if cert else {},
                     "evidence_count": support_counts.get(node.id, len(node.evidence_ids)),
@@ -89,6 +99,15 @@ class CanvasEmitter(CompilerEmitter):
             "unproven_count": cert_report.unproven_count,
             "total_nodes": len(graph.nodes),
             "gate_passed": cert_report.gate_passed,
+            "falsifier_survived": (
+                falsification_report.survived_count if falsification_report else len(graph.nodes)
+            ),
+            "falsifier_killed": (
+                falsification_report.killed_slop_count if falsification_report else 0
+            ),
+            "falsifier_abstain": (
+                falsification_report.abstain_count if falsification_report else 0
+            ),
             "replay_accuracy_pct": (
                 round(replay_report.accuracy * 100, 1) if replay_report else None
             ),
@@ -113,6 +132,7 @@ class CanvasEmitter(CompilerEmitter):
             "telemetry": telemetry,
             "nodes": nodes_view,
             "contradictions": contradictions,
+            "slop_kill_ledger": slop_ledger,
             "diffs": diffs,
             "pareto_frontier": (
                 [
@@ -320,6 +340,11 @@ class CanvasEmitter(CompilerEmitter):
   <section id="contradictions-panel"></section>
 
   <div class="section-head">
+    <h2>Reviewer-2 Slop-Kill Ledger</h2>
+  </div>
+  <section id="slop-panel"></section>
+
+  <div class="section-head">
     <h2>Shadow Replay &amp; Actionable Trace Drilldown</h2>
     <div class="filters" id="diff-filters">
       <button class="btn active" data-diff-filter="ALL">All Cases</button>
@@ -352,6 +377,7 @@ document.getElementById("gate-badge").innerHTML = t.gate_passed
 
 const metrics = [
   {{ label: "Proven Certificates", val: `${{t.proven_count}} / ${{t.total_nodes}}`, sub: `${{t.abstain_count}} abstain · ${{t.unproven_count}} unproven` }},
+  {{ label: "Reviewer-2 Slop Filter", val: `${{t.falsifier_survived}} survived`, sub: `${{t.falsifier_killed}} killed slop · ${{t.falsifier_abstain}} no-contrast` }},
   {{ label: "Replay Accuracy", val: t.replay_accuracy_pct === null ? "N/A" : `${{t.replay_accuracy_pct}}%`, sub: t.abstention_rate_pct === null ? "No replay run" : `Abstention ${{t.abstention_rate_pct}}%` }},
   {{ label: "False Positive Rate", val: t.false_positive_rate_pct === null ? "N/A" : `${{t.false_positive_rate_pct}}%`, sub: "Blind shadow replay" }},
   {{ label: "Contradictions Found", val: String(t.contradictions_count), sub: "Xref actor/rule audit" }},
@@ -392,9 +418,11 @@ function renderNodes(filter) {{
         <div class="route-box"><span>On Fail</span><strong>${{esc(n.on_fail)}}</strong></div>
         <div class="route-box"><span>On Abstain</span><strong>${{esc(n.on_abstain)}}</strong></div>
       </div>
-      <div class="meta-line"><strong>Xref Evidence:</strong> ${{n.evidence_count}} obs · <strong>Owner Gate:</strong> ${{n.owner_required ? "Yes" : "No"}}</div>
+      <div class="meta-line"><strong>Xref Evidence:</strong> ${{n.evidence_count}} obs · <strong>Owner Gate:</strong> ${{n.owner_required ? "Yes" : "No"}} · <strong>Specificity:</strong> ${{n.specificity_score === null ? "—" : Math.round(n.specificity_score * 100) + "%"}}</div>
       <div class="meta-line"><strong>Obligation:</strong> ${{esc(n.obligation || "—")}}</div>
       <div class="meta-line"><strong>Counterexample:</strong> ${{esc(n.counterexample_check || "—")}}</div>
+      ${{n.confounder_check ? `<div class="meta-line"><strong>Confounder Check:</strong> ${{esc(n.confounder_check)}}</div>` : ""}}
+      ${{n.counter_seam ? `<div class="meta-line"><strong>Counter-Seam:</strong> ${{esc(n.counter_seam)}}</div>` : ""}}
       <div class="meta-line"><strong>Certificate Basis:</strong> ${{esc((n.reasons || []).join(" | "))}}</div>
     </article>
   `).join("");
@@ -424,6 +452,25 @@ if (!DATA.contradictions.length) {{
         <td>${{esc((c.node_ids || []).join(", "))}}</td>
         <td>${{esc((c.actors || []).join(", "))}}</td>
         <td>${{esc(c.summary)}}</td>
+      </tr>
+    `).join("")}}</tbody>
+  </table>`;
+}}
+
+const sPanel = document.getElementById("slop-panel");
+if (!DATA.slop_kill_ledger || !DATA.slop_kill_ledger.length) {{
+  sPanel.innerHTML = '<div class="empty">All candidate hypotheses survived Reviewer-2 falsification (0 tourist/slop claims killed).</div>';
+}} else {{
+  sPanel.innerHTML = `<table>
+    <thead><tr><th>Node</th><th>Verdict</th><th>Generality Risk</th><th>Slop Flags</th><th>Why Killed / Downgraded</th><th>Remediation</th></tr></thead>
+    <tbody>${{DATA.slop_kill_ledger.map(s => `
+      <tr>
+        <td><code>${{esc(s.node_id)}}</code><br/><span class="meta-line">${{esc(s.title)}}</span></td>
+        <td><span class="pill pill-${{s.status === "KILLED_SLOP" ? "UNPROVEN" : "ABSTAIN"}}">${{esc(s.status)}}</span></td>
+        <td>${{Math.round((s.generality_risk || 0) * 100)}}%</td>
+        <td><code>${{esc((s.slop_flags || []).join(", "))}}</code></td>
+        <td>${{esc((s.reasons || []).join(" "))}}</td>
+        <td>${{esc(s.remediation || "—")}}</td>
       </tr>
     `).join("")}}</tbody>
   </table>`;

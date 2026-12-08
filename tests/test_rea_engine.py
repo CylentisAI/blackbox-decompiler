@@ -17,6 +17,7 @@ from engine.adapters import (
 )
 from engine.certificates import verify_graph
 from engine.compilers import compile_graph, list_emitters
+from engine.falsifier import falsify_graph, prune_killed_slop
 from engine.optimizer import DSPyGEPABackend, ParetoTraceOptimizer, compute_pareto_frontier
 from engine.replay import evaluate_graph, evaluate_predicate, load_replay_cases, run_replay
 from engine.schema import (
@@ -32,6 +33,8 @@ from engine.xref import build_xref
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FUNNEL_EXAMPLE = REPO_ROOT / "examples" / "synthetic-funnel-binary"
 OPS_EXAMPLE = REPO_ROOT / "examples" / "synthetic-ops-binary"
+VERTICAL_EXAMPLE = REPO_ROOT / "examples" / "synthetic-vertical-binary"
+PAPER_EXAMPLE = REPO_ROOT / "examples" / "synthetic-paper-binary"
 
 
 class SchemaTests(unittest.TestCase):
@@ -64,7 +67,41 @@ class AdapterTests(unittest.TestCase):
         self.assertIn("funnel_binary", names)
         self.assertIn("ops_binary", names)
         self.assertIn("course_binary", names)
+        self.assertIn("vertical_binary", names)
+        self.assertIn("paper_binary", names)
         self.assertEqual(len(ADAPTER_REGISTRY), len(names))
+
+    def test_vertical_binary_adapter_decompilation(self) -> None:
+        artifacts, observations = decompile_directory(VERTICAL_EXAMPLE, adapters=["vertical_binary"])
+        kinds = {a.kind for a in artifacts}
+        self.assertEqual(
+            kinds,
+            {
+                "vertical_review_exhaust",
+                "vertical_tender_exhaust",
+                "vertical_job_exhaust",
+                "vertical_economics_and_regs",
+            },
+        )
+        rev_art = next(a for a in artifacts if a.kind == "vertical_review_exhaust")
+        self.assertGreaterEqual(rev_art.extracted_signals["low_star_leaks"], 3)
+        self.assertGreaterEqual(rev_art.extracted_signals["high_star_wins"], 2)
+        job_art = next(a for a in artifacts if a.kind == "vertical_job_exhaust")
+        self.assertIn("Simpro", job_art.extracted_signals["incumbent_stack"])
+        self.assertIn("Xero", job_art.extracted_signals["incumbent_stack"])
+        self.assertGreaterEqual(len(observations), 12)
+
+    def test_paper_binary_adapter_decompilation(self) -> None:
+        artifacts, observations = decompile_directory(PAPER_EXAMPLE, adapters=["paper_binary"])
+        kinds = {a.kind for a in artifacts}
+        self.assertEqual(kinds, {"paper_specification", "paper_ablation_table"})
+        abl_art = next(a for a in artifacts if a.kind == "paper_ablation_table")
+        self.assertEqual(len(abl_art.extracted_signals["load_bearing_components"]), 2)
+        self.assertEqual(len(abl_art.extracted_signals["cosmetic_theatre_components"]), 2)
+        cues = {o.cue for o in observations}
+        self.assertIn("ablation_load_bearing", cues)
+        self.assertIn("ablation_negligible_theatre", cues)
+        self.assertIn("hidden_assumption_fragility", cues)
 
     def test_funnel_binary_adapter_decompilation(self) -> None:
         artifacts, observations = decompile_directory(FUNNEL_EXAMPLE, adapters=["funnel_binary"])
@@ -401,7 +438,7 @@ class CompilerAndCLISubprocessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             case_copy = Path(tmp) / "funnel_case"
             shutil.copytree(FUNNEL_EXAMPLE, case_copy)
-            for cmd in ("ingest", "xref", "verify", "replay", "optimize", "compile"):
+            for cmd in ("ingest", "xref", "verify", "falsify", "replay", "optimize", "compile"):
                 with self.subTest(subcommand=cmd):
                     proc = subprocess.run(
                         [sys.executable, "-m", "engine", cmd, str(case_copy)],
@@ -417,6 +454,166 @@ class CompilerAndCLISubprocessTests(unittest.TestCase):
                     )
                     parsed = json.loads(proc.stdout)
                     self.assertIsInstance(parsed, dict)
+
+    def test_vertical_and_paper_fixtures_end_to_end_with_prune_slop(self) -> None:
+        for name, fixture_dir in (
+            ("vertical", VERTICAL_EXAMPLE),
+            ("paper", PAPER_EXAMPLE),
+        ):
+            with self.subTest(fixture=name), tempfile.TemporaryDirectory() as tmp:
+                case_copy = Path(tmp) / f"{name}_case"
+                shutil.copytree(fixture_dir, case_copy)
+                # Standalone `falsify` should exit non-zero because intentional slop node exists
+                fals_proc = subprocess.run(
+                    [sys.executable, "-m", "engine", "falsify", str(case_copy)],
+                    cwd=str(REPO_ROOT),
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(fals_proc.returncode, 1)
+                fals_summary = json.loads(fals_proc.stdout)
+                self.assertEqual(fals_summary["killed_slop"], 1)
+
+                # `run-all --prune-slop --apply-best` should prune killed slop, hit 100%, and pass generated tests
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        "-m",
+                        "engine",
+                        "run-all",
+                        str(case_copy),
+                        "--prune-slop",
+                        "--apply-best",
+                        "--json",
+                    ],
+                    cwd=str(REPO_ROOT),
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(proc.returncode, 0, f"{proc.stderr}\n{proc.stdout}")
+                summary = json.loads(proc.stdout)
+                self.assertTrue(summary["certificates"]["gate_passed"])
+                self.assertEqual(summary["falsifier"]["killed_slop"], 1)
+                self.assertTrue(summary["falsifier"]["pruned_for_compile"])
+                self.assertEqual(summary["optimize"]["best_accuracy"], 1.0)
+
+                compiled_dir = case_copy / "compiled"
+                canvas_html = (compiled_dir / "rea-canvas.html").read_text(encoding="utf-8")
+                skill_md = (compiled_dir / "skill" / "SKILL.md").read_text(encoding="utf-8")
+                self.assertIn("Reviewer-2 Slop-Kill Ledger", canvas_html)
+                self.assertIn("KILLED_SLOP", canvas_html)
+                self.assertIn("Reviewer-2 Slop-Kill Ledger", skill_md)
+
+                reg_proc = subprocess.run(
+                    [sys.executable, "-m", "unittest", "test_replay_regression"],
+                    cwd=str(compiled_dir),
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(reg_proc.returncode, 0, f"{reg_proc.stderr}\n{reg_proc.stdout}")
+
+
+class FalsifierTests(unittest.TestCase):
+    def test_falsifier_kills_brochure_slop_and_cosmetic_math_theatre(self) -> None:
+        v_graph = DecisionGraph.load(VERTICAL_EXAMPLE / "decision_graph.json")
+        v_rep = falsify_graph(v_graph)
+        self.assertEqual(v_rep.survived_count, 3)
+        self.assertEqual(v_rep.killed_slop_count, 1)
+        self.assertFalse(v_rep.gate_passed)
+        by_id = v_rep.by_node_id()
+        self.assertEqual(by_id["node_v04_slop_brand_synergy"].status, "KILLED_SLOP")
+        self.assertIn("brochure_value_prop", by_id["node_v04_slop_brand_synergy"].slop_flags)
+
+        p_graph = DecisionGraph.load(PAPER_EXAMPLE / "decision_graph.json")
+        p_rep = falsify_graph(p_graph)
+        self.assertEqual(p_rep.survived_count, 2)
+        self.assertEqual(p_rep.killed_slop_count, 1)
+        p_by_id = p_rep.by_node_id()
+        self.assertEqual(p_by_id["node_p03_theatre_belief_smoother"].status, "KILLED_SLOP")
+        self.assertIn("ablation_negligible_theatre", p_by_id["node_p03_theatre_belief_smoother"].slop_flags)
+
+    def test_falsifier_downgrades_zero_contrast_brochure_to_abstain(self) -> None:
+        graph = DecisionGraph(
+            case_id="single-polarity-test",
+            domain="test",
+            nodes=[
+                DecisionNode(
+                    id="node_only_wins",
+                    stage="01",
+                    title="Landing Page CTA Count",
+                    question="Does the page keep competing CTAs <= 2?",
+                    predicates=[RulePredicate(field="competing_ctas", op="lte", value=2)],
+                    evidence_ids=["obs_w1"],
+                    obligation="Limit competing CTAs to <= 2 on conversion pages.",
+                    counterexample_check="Reject pages displaying 3 or more competing call-to-action buttons.",
+                )
+            ],
+            artifacts=[
+                SourceArtifact(
+                    id="art_1",
+                    adapter="funnel_binary",
+                    path="sources/one_page.html",
+                    sha256="abc",
+                    kind="landing_page_html",
+                )
+            ],
+            observations=[
+                Observation(
+                    id="obs_w1",
+                    artifact_id="art_1",
+                    span="dom:hero",
+                    actor="architect",
+                    cue="single_cta",
+                    action="ctas=1",
+                    outcome="clean",
+                    polarity="win",
+                )
+            ],
+        )
+        rep = falsify_graph(graph)
+        self.assertEqual(rep.abstain_count, 1)
+        self.assertEqual(rep.survived_count, 0)
+        self.assertEqual(rep.verdicts[0].status, "ABSTAIN_NO_CONTRAST")
+
+    def test_prune_killed_slop_stitches_routing_and_enforce_blocks_slop(self) -> None:
+        v_graph = DecisionGraph.load(VERTICAL_EXAMPLE / "decision_graph.json")
+        v_rep = falsify_graph(v_graph)
+
+        # Unpruned evaluation with enforce_falsification=True must abstain at the killed node
+        raw_res = evaluate_graph(
+            v_graph,
+            {
+                "complaint_leak_rate_pct": 34,
+                "manual_admin_ftes": 2,
+                "recurring_contract_value_aud": 320000,
+                "gross_margin_pct": 27,
+                "has_mandatory_compliance_logs": True,
+                "has_good_vibes": True,
+            },
+            falsification_report=v_rep,
+            enforce_falsification=True,
+        )
+        self.assertEqual(raw_res["decision"], "ESCALATE_OWNER")
+        self.assertTrue(raw_res["abstained"])
+
+        # Pruned graph excises killed slop and stitches node_v03 -> APPROVE
+        pruned = prune_killed_slop(v_graph, v_rep)
+        self.assertEqual(len(pruned.nodes), 3)
+        self.assertEqual(pruned.get_node("node_v03_statutory_compliance_moat").on_pass, "APPROVE")
+        clean_res = evaluate_graph(
+            pruned,
+            {
+                "complaint_leak_rate_pct": 34,
+                "manual_admin_ftes": 2,
+                "recurring_contract_value_aud": 320000,
+                "gross_margin_pct": 27,
+                "has_mandatory_compliance_logs": True,
+            },
+        )
+        self.assertEqual(clean_res["decision"], "APPROVE")
 
 
 if __name__ == "__main__":

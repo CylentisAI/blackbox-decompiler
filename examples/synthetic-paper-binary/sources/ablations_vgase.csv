@@ -1,0 +1,5 @@
+component,full_score,without_score,delta,latency_overhead_ms,seeds
+deterministic_schema_verifier,91.4,80.0,11.4,4,5
+evidence_span_hash_gate,91.4,84.6,6.8,6,5
+dempster_shafer_belief_smoother,91.4,91.3,0.1,145,5
+cosine_reranker_heuristic,91.4,91.2,0.2,85,5

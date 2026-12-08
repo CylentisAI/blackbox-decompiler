@@ -7,14 +7,17 @@ trace optimization, and multi-target compilation engine.
 
 from __future__ import annotations
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
+from engine.falsifier import falsify_graph, prune_killed_slop
 from engine.schema import (
     Certificate,
     CertificateReport,
     Contradiction,
     DecisionGraph,
     DecisionNode,
+    FalsificationReport,
+    FalsificationVerdict,
     Observation,
     ParetoCandidate,
     ReplayCase,
@@ -32,6 +35,8 @@ __all__ = [
     "Contradiction",
     "DecisionGraph",
     "DecisionNode",
+    "FalsificationReport",
+    "FalsificationVerdict",
     "Observation",
     "ParetoCandidate",
     "ReplayCase",
@@ -40,4 +45,6 @@ __all__ = [
     "RulePredicate",
     "SourceArtifact",
     "XrefReport",
+    "falsify_graph",
+    "prune_killed_slop",
 ]

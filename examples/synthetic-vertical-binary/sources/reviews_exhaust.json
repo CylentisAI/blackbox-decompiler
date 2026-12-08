@@ -1,0 +1,35 @@
+{
+  "vertical": "Regional Commercial Refrigeration & Cold-Chain Maintenance (Fictional AU Fixture)",
+  "reviews": [
+    {
+      "company": "Southern Cross Coolrooms",
+      "rating": 1.5,
+      "text": "Coolroom compressor failed at 9pm Friday. Phone rings out to voicemail and nobody called back until Monday morning. Lost $14k of stock."
+    },
+    {
+      "company": "Riverina Cold Tech",
+      "rating": 2.0,
+      "text": "Waiting two weeks for a quote on a supermarket condenser replacement. Still chasing their office for an updated price."
+    },
+    {
+      "company": "Bayside Chiller Services",
+      "rating": 2.0,
+      "text": "Wrong invoice sent twice and missing cert for our quarterly HACCP compliance audit. Office blames paper job cards."
+    },
+    {
+      "company": "Southern Cross Coolrooms",
+      "rating": 2.5,
+      "text": "Tech rescheduled twice with zero notice. Dispatch chaos every summer peak."
+    },
+    {
+      "company": "Alpine Commercial Cooling",
+      "rating": 5.0,
+      "text": "Answered our 11pm alarm call on the first ring, dispatched an ARCtick tech in 45 minutes, and emailed the compliance logbook before leaving site."
+    },
+    {
+      "company": "Alpine Commercial Cooling",
+      "rating": 5.0,
+      "text": "Preventative maintenance quote turned around in 3 hours with exact compressor serial tracking and clean Xero invoicing."
+    }
+  ]
+}
