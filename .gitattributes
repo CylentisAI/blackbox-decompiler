@@ -1,0 +1,2 @@
+# Preserve exact byte digests for SHA-256 verified example fixtures across OSes
+examples/**/sources/** -text
