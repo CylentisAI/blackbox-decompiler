@@ -24,7 +24,10 @@ from engine.schema import Observation, SourceArtifact
 
 QUALIFIER_RE = re.compile(
     r"(\$\s?\d+(?:\.\d+)?\s?[kKmMbB]\+?|turnover|revenue|homeowner|commercial|fleet|"
-    r"bill\s*(?:over|>|\$)\s?\$?\d+|roof\s*owner|\d+\+?\s*(?:staff|employees|kw))",
+    r"bill\s*(?:over|>|\$)\s?\$?\d+|roof\s*owner|\d+\+?\s*(?:staff|employees|kw)|"
+    r"\b(?:cfo|ceo|managing\s+director|business\s+owners?|power\s+users?|engineering\s+firm|"
+    r"in[- ]person\s+in\s+[a-z]+|no\s+juniors|no\s+vendor\s+lock[- ]?in|money\s+back|"
+    r"guarantee\s+results|keeps?\s+your\s+data\s+in|\d+\+\s*years?\s+(?:building|shipping|experience))\b)",
     re.IGNORECASE,
 )
 TIMESTAMP_RE = re.compile(r"\b(\d{1,2}\s*[-–]\s*\d{1,2}\s*s|\d{1,2}:\d{2})\b", re.IGNORECASE)
