@@ -4,7 +4,7 @@ For a method review, open STRUCTURE.md and README.md. Work on the reusable metho
 
 For course content or a recorded demonstration, start with [SKILL.md](SKILL.md) and its source-recovery and production instructions. The [production quality standard](references/production-quality.md) applies to every run, including demos, pilots and one-shots.
 
-For a new extraction, copy template/ into projects/<workflow>/ and follow the copy's AGENTS.md. The Vault kit in source-examples/community-workflow-kit/ supplies the interview prompt, builder instructions, contracts and editable package. The transcript route supplies a reviewed interview-record.md for that builder.
+For a new extraction, follow the [distillation pipeline](references/distill-workflow.md). Copy `template/` into `projects/<workflow>/` and follow the copy's `AGENTS.md` and current stage contract. The Vault kit in source-examples/community-workflow-kit/ supplies the interview prompt, builder instructions, contracts and editable package. The transcript route supplies a reviewed interview-record.md for that builder.
 
 When reporting a named or newly discovered workflow, present its maturity, stages and decisions in the sidebar as the supplied animation-pilot canvas in template/04-workflow/workflow-map.html. Follow the “Show the workflow” instructions in template/AGENTS.md, including for projects copied before this requirement was added.
 

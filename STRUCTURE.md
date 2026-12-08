@@ -1,6 +1,6 @@
 # The workflow extraction repo
 
-**Owner review → lock the method → start the email pilot.** The review decision today is whether an evidence-backed decision record and a corrected interview record give the Vault builder enough to work with.
+The [distillation pipeline](references/distill-workflow.md) turns source material into reviewed instructions by passing a plan, source inventory, worked trace, decision records and stage handoffs through validation.
 
 ```text
 workflow-extraction-method/
@@ -20,6 +20,8 @@ workflow-extraction-method/
 ├── template/                         Copy once per extraction
 │   ├── AGENTS.md                     Instructions for the reader
 │   ├── STATUS.md                     Current stage and next action
+│   ├── distillation-map.json         Reusable map of the extraction pipeline
+│   ├── 00-plan/                      Scope, acceptance criteria, coverage and test plan
 │   ├── 01-sources/coverage.md        Which transcripts and attachments were read?
 │   ├── 02-observations/ledger.md     What did the expert actually say or do?
 │   ├── 03-decisions/
@@ -41,4 +43,4 @@ workflow-extraction-method/
 3. **Decisions → corrected account.** Read it back to the owner. Save their corrections and which choices remain theirs. [Vault handoff](template/03-decisions/interview-record.md)
 4. **Account → workflow package.** Use the original builder to produce an audit, editable HTML package, and starter instructions. The read-only viewer uses the same saved package data. [Build instructions](template/04-workflow/BUILD.md)
 
-A new case lives under `projects/<workflow>/`, copied from `template/`. Its sources, filled decision records, interviews and generated packages stay in that case. The method and viewer are shared. The template and map are ready for owner review.
+A new case lives under `projects/<workflow>/`, copied from `template/`. Every numbered folder has a `CONTEXT.md` contract. Start at `00-plan/CONTEXT.md`; use the current contract and its named inputs thereafter. Its sources, filled decision records, interviews and generated packages stay in that case. The method and viewer are shared. The template and map are ready for owner review.

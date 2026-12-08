@@ -1,0 +1,16 @@
+{
+  "key": "distill-workflow",
+  "title": "Distill a reusable workflow",
+  "status": "Reusable extraction method",
+  "stages": [
+    "00-plan/CONTEXT.md",
+    "01-sources/CONTEXT.md",
+    "02-observations/CONTEXT.md",
+    "03-decisions/CONTEXT.md",
+    "04-workflow/CONTEXT.md",
+    "05-check/CONTEXT.md"
+  ],
+  "verification": {
+    "evidence": {}
+  }
+}

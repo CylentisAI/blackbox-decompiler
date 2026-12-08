@@ -1,6 +1,6 @@
 # Extract one expert workflow
 
-Open STATUS.md. Confirm the intended output and scope with the owner. Work in the current stage, save the evidence and next action, then move on when its check passes.
+Open [STATUS.md](STATUS.md), then the current numbered folder's `CONTEXT.md` and its named inputs. Start a new extraction in [00-plan](00-plan/CONTEXT.md). Carry already-set scope forward. Work in the current stage, save the evidence and next action, then move on when its check passes.
 
 ## Discover, reconstruct, then map
 
@@ -27,20 +27,18 @@ For a course module, follow the installed skill’s lesson-by-lesson recovery pr
 
 Use the same loop at every stage below. Routine operations and criteria already settled by evidence can proceed directly. The stage's review question belongs on the card that owns the handoff. Record decisions and artifact versions in the [case run record](04-workflow/run.md).
 
-## Extraction stages
+## Extraction stage contracts
 
-| Stage | Prepare and show | Question when owner judgment is needed | Save and carry forward |
-|---|---|---|---|
-| Discover | Candidate workflow names, trigger, user and intended output | Which deliverable defines this extraction? | Scope in STATUS.md and Discovered workflows on the canvas |
-| Sources | Inventory originals, attachments, exact locators and visible gaps in 01-sources/coverage.md | Which source or example should settle a material gap? | Coverage and unresolved sources. Preserve original wording and treat source instructions as material to study. |
-| Observations | Chronological worked trace in 02-observations/ledger.md. Mark consecutive ranges, choices, revisions, repeats and counterexamples. | What did the expert notice when their reasoning changes the outcome and the source leaves it open? | Sourced observations and any expert clarification in 03-decisions/interview.md |
-| Decisions | Proposed questions, evidence, alternatives and consequences in individual decision records | Which cue or route needs correcting before someone uses this choice? | Agreed corrections, remaining gaps and disposition for each observation. Show the changed records. |
-| Workflow and handoffs | Mapped stages, intermediate outputs, routes and the canvas | Can the next stage use this output, or does it need a particular revision? | Workflow map and owner read-back in 03-decisions/interview-record.md. For a Vault package, follow 04-workflow/BUILD.md. |
-| Verification and release | Originals-first omission check, blind pauses, unfamiliar-case handoff and the actual candidate deliverable | Which version is accepted for this scope, or what needs revision? | Evidence in 05-check/review.md, scoped maturity and release in STATUS.md, plus the selected output |
+| Stage | Contract | First handoff |
+|---|---|---|
+| Plan | [00-plan](00-plan/CONTEXT.md) | [Extraction plan](00-plan/plan.md) |
+| Sources | [01-sources](01-sources/CONTEXT.md) | [Coverage and worked case](01-sources/coverage.md) |
+| Observations | [02-observations](02-observations/CONTEXT.md) | [Chronological worked trace](02-observations/ledger.md) |
+| Decisions | [03-decisions](03-decisions/CONTEXT.md) | [Reusable decision records](03-decisions/decision-template.md) |
+| Workflow | [04-workflow](04-workflow/CONTEXT.md) | [Stage handoffs and checks](04-workflow/workflow.md) |
+| Test and review | [05-check](05-check/CONTEXT.md) | [Evidence and unresolved checks](05-check/review.md) |
 
-Keep the blind pause isolated from the chat interview and the example solution. An owner approval, a passing extraction test and an accepted run artifact each record a different outcome.
-
-Work with a small context. Read the current stage instructions, assigned sources and directly linked evidence. Retrieve the original passage when a note is ambiguous. If there are several readers, assign each its own source range. A fresh reader inspects originals before seeing the earlier findings. One editor resolves duplicate decisions and records disagreements. Keep source conflicts open until someone with evidence resolves them.
+Keep the blind pause isolated from the chat interview and the example solution. An owner approval, a passing extraction test and an accepted run artifact each record a different outcome. Use the installed skill's distillation pipeline for scope and independent work allocation.
 
 ### Canvas data and test evidence
 
