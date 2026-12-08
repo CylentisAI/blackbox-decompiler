@@ -615,6 +615,15 @@ class FalsifierTests(unittest.TestCase):
         )
         self.assertEqual(clean_res["decision"], "APPROVE")
 
+    def test_root_skill_frontmatter_declares_blackbox_decompiler(self) -> None:
+        skill_path = REPO_ROOT / "SKILL.md"
+        text = skill_path.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("---\n"))
+        frontmatter = text.split("---", 2)[1]
+        self.assertIn("name: blackbox-decompiler", frontmatter)
+        for token in ("competitor", "vertical", "NeurIPS", "course"):
+            self.assertIn(token, frontmatter)
+
 
 if __name__ == "__main__":
     unittest.main()

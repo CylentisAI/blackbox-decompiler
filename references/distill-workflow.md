@@ -4,7 +4,7 @@ Use this pipeline when a course, recording, interview or worked example needs to
 
 ## Where the instructions live
 
-- The root [AGENTS.md](../AGENTS.md) routes the task. The [course-to-workflow skill](../SKILL.md) is the entry point for a course or demonstration.
+- The root [AGENTS.md](../AGENTS.md) routes the task. The [blackbox-decompiler skill](../SKILL.md) is the entry point for binary decompilation, courses, and demonstrations.
 - The six numbered folders in [the case template](../template/) contain the extraction contracts. Open the current folder's `CONTEXT.md` and its named inputs. Use the [recording and teaching method](recorded-workflows.md) for techniques the contract calls for.
 - Copy the template once per distinct extraction. Save changing work in that copy. Start with the [extraction plan](../template/00-plan/plan.md). Record current state in [STATUS.md](../template/STATUS.md). Keep expert material, reconstructed guidance, observed run choices and tests linked in their own records.
 - The [production quality standard](production-quality.md) governs any execution of the recovered workflow, including a one-shot. The [canvas guide](workflow-canvas.md) governs checklist and evidence records. Render the [distillation catalogue](../template/distillation-map.json) with `python3 scripts/workflow_canvas.py template/distillation-map.json` to inspect the extraction workflow itself. The map produced in stage 04 describes the recovered job.

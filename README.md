@@ -1,14 +1,16 @@
-# How to turn expert teaching into a reusable workflow
+# Blackbox Decompiler (`blackbox-decompiler`)
+
+Decompile opaque businesses, unfamiliar industries, frontier ML papers, and expert courses into formally verified, executable workflows instead of surface AI summaries. Built on top of the upstream [workflow-extraction-method](https://github.com/hamish-things/workflow-extraction-method) course-distillation kit and extended with a zero-dependency Python 3.11+ **Anti-Slop Reverse-Engineering Engine** (`engine/`).
 
 ## Install as an agent skill
 
-Clone this repository into your agent's skills directory under the folder name `course-to-workflow`. For example, from that directory run:
+Clone this repository into your agent's skills directory under the folder name `blackbox-decompiler`. For example, from that directory run:
 
 ```sh
-git clone https://github.com/hamish-things/workflow-extraction-method.git course-to-workflow
+git clone https://github.com/CylentisAI/workflow-extraction-method.git blackbox-decompiler
 ```
 
-You can also download the repository, name the extracted folder `course-to-workflow`, and give it to an agent that can read Markdown. Open [SKILL.md](SKILL.md) as its entry point. All method files resolve within this folder. Ask “I have this course content. Let's build a workflow around it.” Supply a local working directory for each case. Rendering the optional read-only stage map requires Python 3. The recorded workflow guide, its templates and canvas renderer are adapted from ICM Architect under its [MIT license](licenses/icm-architect.txt).
+You can also download the repository, name the extracted folder `blackbox-decompiler`, and give it to an agent that can read Markdown. Open [SKILL.md](SKILL.md) as its entry point. All method files resolve within this folder. Supply a local working directory for each case. Rendering the optional read-only stage map requires Python 3. The recorded workflow guide, its templates and canvas renderer are adapted from ICM Architect under its [MIT license](licenses/icm-architect.txt).
 
 **Start with one question. Where does the expert notice something that changes what they choose, make, check, or do next?** Find the passage, work out which part of the choice would apply next time, and test whether another person could use it. The finished product is a set of linked decisions someone can follow on a new case.
 
