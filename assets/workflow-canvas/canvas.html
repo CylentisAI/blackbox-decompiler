@@ -38,8 +38,10 @@ function position(left,top){x=left;y=top;rail.style.transform='translate('+x+'px
 function state(g,id){
   const progress=model.progress?.nodes?.[id];
   const answer=g.nodes[id].answer?.trim() || '';
-  const done=progress ? progress.state==='done' : Boolean(answer);
-  return {done, text:answer || progress?.note || '', label:progress?.state==='attention'?'Needs attention':done?'Recorded in chat':progress?.state==='working'?'In progress':g.planned?'Planned':'Awaiting interview'};
+  const evidence=model.verificationEvidence;
+  const verified=evidence && Object.hasOwn(evidence,id);
+  const done=evidence ? verified && (!progress || progress.state==='done') : progress ? progress.state==='done' : Boolean(answer);
+  return {done, text:progress?.state==='attention' ? progress.note || answer : answer || progress?.note || '', label:progress?.state==='attention'?'Needs attention':done?'Recorded in chat':progress?.state==='working'?'In progress':g.planned?'Planned':'Awaiting interview'};
 }
 // Short, offline Markdown notes: headings, paragraphs, bullets and bold spans.
 function renderNote(container, markdown) {
@@ -93,6 +95,15 @@ function inspect(g,id){
   detail.textContent=r.description || r.prompt || '';
   const note=document.getElementById('detail-note');
   renderNote(note, s.text || r.markdown || r.criterion || r.how || '');
+  if(r.check)note.append(el('p','Check · '+r.check));
+  if(r.onFail)note.append(el('p','If it fails · '+r.onFail));
+  const evidence=s.done && model.verificationEvidence?.[id];
+  if(evidence){
+    note.append(el('p',evidence.observation));
+    const link=el('a','Verification evidence','output');
+    link.href=evidence.href;
+    note.append(link);
+  }
   const artifact=g.nodes[id].artifact;
   if(s.done && artifact?.href){
     const link=el('a',artifact.label||'Recorded work','output');
@@ -107,9 +118,19 @@ function maturity(w,stages){
   return ids.length && w.omissions && w.walk?.result==='pass' && w.walk.evidence && ids.every(id=>w.pauses?.[id]?.result==='pass' && w.pauses[id].evidence)?'Walk-tested':'Mapped';
 }
 function promptFor(g,ids){
-  if(g.interviewPrompt)return g.interviewPrompt;
-  return [g.planned?'Help me plan this stage in chat.':'Interview me in chat, one question at a time.',current.title+' — '+g.title,...ids.map((id,i)=>(i+1)+'. '+(records[id].prompt || records[id].title)),
-  g.planned?'Keep these requisites proposed until we agree on the method.':'Use what we already know. Save the agreed understanding in the run, refresh the ticks, and generate the handoff once the requisites are met: '+(g.deliver||g.title)].join('\n');
+  const quality=model.verificationEvidence;
+  const auto=quality && model.review?.mode==='auto';
+  const lead=g.planned?'Help me plan this stage in chat.':auto?'Run this stage in auto mode. Make routine decisions independently.':'Interview me in chat, one question at a time.';
+  const steps=ids.map((id,i)=>(i+1)+'. '+(records[id].prompt || records[id].title));
+  const finish=g.planned?'Keep these requisites proposed until we agree on the method.':'Use what we already know. Save the agreed understanding in the run, refresh the ticks, and generate the handoff once the requisites are met: '+(g.deliver||g.title);
+  const prompt=g.interviewPrompt || [lead,current.title+' — '+g.title,...steps,finish].join('\n');
+  if(!quality || g.planned)return prompt;
+  const checks=ids.map(id=>{
+    const record=records[id];
+    return record.title+' — Check: '+record.check+' If it fails: '+record.onFail;
+  });
+  return [prompt,'Apply the production quality standard in every run mode.',...checks,
+    'Inspect the actual handoff and save evidence for each check before recording completion.'].join('\n');
 }
 async function copyPrompt(g,ids,button,hint){
   const text=promptFor(g,ids);

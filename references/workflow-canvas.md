@@ -58,3 +58,38 @@ Set the run catalogue's `progress_file` to a relative JSON path such as `run-pro
 ```
 
 Use the actual decision IDs. Omitted nodes are pending. Set `working` while a real operation is underway, `attention` for a warning or a specific question, and `done` once the node's check passes. Put the result, missing input or failure in `note`. Keep the summary current. Save each transition atomically (temporary file then rename). At resume, reconcile stale working markers with the actual job. Execution status and stage review approvals have distinct records. The served canvas checks the file every 2.5 seconds and updates cards in place; a file opened directly shows the snapshot from its last render.
+
+## Production verification
+
+Every new run catalogue must include `verification: {"evidence": {}}` before work begins. A reusable planning catalogue can use the same field with an empty evidence object to check its stage design. Every stage needs independently actionable rows. Use `singleRequisiteReason` at stage level only if one indivisible check accounts for the entire stage. Give each record a `check` that describes what to observe and a pass criterion, plus an `onFail` action. Add `inapplicableWhen` only for genuinely conditional checks.
+
+Keep the review answers as the record of decisions. Record verification separately by requisite ID:
+
+```json
+{
+  "verification": {
+    "evidence": {
+      "M02": {
+        "result": "pass",
+        "observation": "Reviewed clip v3 at normal speed. The puppet lifts the bar from the floor to hip height and the disconnected cord stays on the mat.",
+        "href": "review/motion-v3.md",
+        "sha256": "<SHA-256 of review/motion-v3.md>"
+      }
+    }
+  }
+}
+```
+
+In the evidence file, identify the exact artifact version, the reviewer and the observed result. For a conditional check, `result: "inapplicable"` is accepted only when the record defines `inapplicableWhen` and the saved observation explains how it applies. A failed check stays at `attention`. Regenerate the map after recording new verification so a live progress update can show the verified tick.
+
+To complete a stage, record each answer and its verification, set any saved progress entries to `done`, approve the stage in order and add the actual handoff to `outputs`. A local output needs a `sha256` matching the inspected file. A hosted output needs an HTTPS link and a `revision` identifying the version verified in the local evidence. Obtain local checksums with `shasum -a 256 <file>` on macOS or `sha256sum <file>` on Linux. When a reviewed file changes, recheck the new revision and any downstream work it invalidates before updating the evidence and checksums.
+
+Before calling any run complete, execute:
+
+```sh
+python3 scripts/workflow_canvas.py --verify-run path/to/run-map.json
+```
+
+The command rejects missing or stale evidence, missing or changed handoffs, incomplete stages and run records without verification. It checks the records and revisions. Review the artifact itself to determine whether it meets the criteria.
+
+Existing historical run catalogues can still be rendered with `--legacy-review`. The map identifies them as unchecked historical evidence. That flag cannot be combined with production verification. Add verification to an existing catalogue when resuming its run.

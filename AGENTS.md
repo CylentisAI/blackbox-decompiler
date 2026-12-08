@@ -2,7 +2,7 @@
 
 For a method review, open STRUCTURE.md and README.md. Work on the reusable method here. Keep case evidence and generated packages in separate projects.
 
-For course content or a recorded demonstration, start with [SKILL.md](SKILL.md) and its source-recovery and production instructions.
+For course content or a recorded demonstration, start with [SKILL.md](SKILL.md) and its source-recovery and production instructions. The [production quality standard](references/production-quality.md) applies to every run, including demos, pilots and one-shots.
 
 For a new extraction, copy template/ into projects/<workflow>/ and follow the copy's AGENTS.md. The Vault kit in source-examples/community-workflow-kit/ supplies the interview prompt, builder instructions, contracts and editable package. The transcript route supplies a reviewed interview-record.md for that builder.
 

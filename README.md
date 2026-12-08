@@ -26,6 +26,8 @@ Discover the job and deliverable, reconstruct a worked case in order, then ident
 
 Use one stage card with blue requisite cards, agent-recorded ticks and a prompt to copy into chat. Click a row to read the recorded understanding. Generate the document from the chat record when the requisites are met. Discuss the decision in chat, record the agreed answer, apply it, and show what changed. This loop applies from scope and source coverage through the final artifact. The [case run record](template/04-workflow/run.md) saves the decision and the version the owner accepted.
 
+All production modes follow the [production quality standard](references/production-quality.md). The [canvas verification command](references/workflow-canvas.md#production-verification) checks requisites, evidence and the selected handoffs.
+
 ## What counts as a decision?
 
 A decision is a question the work must settle where two plausible answers would change the output, the next action, or whether the work can continue. A reviewer deciding “ready” or “revise” qualifies when there is a real check and a specific consequence. The expert might demonstrate only one answer. Record what you saw and mark the alternative or reason unknown until there is evidence for it.

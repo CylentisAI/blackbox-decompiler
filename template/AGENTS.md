@@ -18,7 +18,7 @@ Save the case canvas in 04-workflow/workflow-map.html, check it at sidebar width
 
 ## Run each decision and review in chat
 
-For a course module, follow the installed skill’s lesson-by-lesson recovery procedure. In an authorized auto-mode production run, apply the source criteria and record who selected each result. Continue through handoffs and repairs to a verified deliverable. Use the owner review loop below for human mode or a choice that genuinely requires the owner.
+For a course module, follow the installed skill’s lesson-by-lesson recovery procedure. In every run mode, use the installed skill’s production quality standard. Write observable acceptance criteria before production. Give each independent judgment or check its own requisite with a failure route. Verify the selected artifact against those criteria, preserve evidence on the run and pass the production verification command before reporting completion. In an authorized auto-mode production run, apply the source criteria and record who selected each result. Continue through handoffs and repairs to a verified deliverable. Use the owner review loop below for human mode or a choice that genuinely requires the owner.
 
 1. Prepare the current decision from the evidence and work in hand. Put one specific question on its blue card and open it. Show the relevant excerpt, options or draft in chat or on the card. Carry forward answers that are already settled.
 2. Discuss the question in chat. Do the preparation and recommend a move when the evidence supports one. Ask the owner for the judgment that changes the work. Keep unresolved choices open and record a hold when the source or a required input runs out.
