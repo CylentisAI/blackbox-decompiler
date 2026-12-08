@@ -7,7 +7,7 @@ Decompile opaque businesses, unfamiliar industries, frontier ML papers, and expe
 Clone this repository into your agent's skills directory under the folder name `blackbox-decompiler`. For example, from that directory run:
 
 ```sh
-git clone https://github.com/CylentisAI/workflow-extraction-method.git blackbox-decompiler
+git clone https://github.com/CylentisAI/blackbox-decompiler.git blackbox-decompiler
 ```
 
 You can also download the repository, name the extracted folder `blackbox-decompiler`, and give it to an agent that can read Markdown. Open [SKILL.md](SKILL.md) as its entry point. All method files resolve within this folder. Supply a local working directory for each case. Rendering the optional read-only stage map requires Python 3. The recorded workflow guide, its templates and canvas renderer are adapted from ICM Architect under its [MIT license](licenses/icm-architect.txt).
