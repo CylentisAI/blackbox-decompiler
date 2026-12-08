@@ -1,0 +1,130 @@
+{
+  "case_id": "harbourview-solar-funnel",
+  "cases": [
+    {
+      "case_id": "fn_01",
+      "inputs": {
+        "active_days": 94,
+        "has_qualifier": true,
+        "nav_links": 1,
+        "escape_hatches": 0,
+        "input_fields": 4,
+        "has_proof_markers": true,
+        "competing_ctas": 1
+      },
+      "expected_decision": "APPROVE",
+      "expected_node_outcomes": {},
+      "actual_outcome_value": 14200.0,
+      "notes": "Top residential winner (94d active)."
+    },
+    {
+      "case_id": "fn_02",
+      "inputs": {
+        "active_days": 68,
+        "has_qualifier": true,
+        "nav_links": 1,
+        "escape_hatches": 0,
+        "input_fields": 4,
+        "has_proof_markers": true,
+        "competing_ctas": 2
+      },
+      "expected_decision": "APPROVE",
+      "expected_node_outcomes": {},
+      "actual_outcome_value": 11800.0,
+      "notes": "Commercial warehouse winner (68d active)."
+    },
+    {
+      "case_id": "fn_03",
+      "inputs": {
+        "active_days": 45,
+        "has_qualifier": true,
+        "nav_links": 1,
+        "escape_hatches": 0,
+        "input_fields": 4,
+        "has_proof_markers": true,
+        "competing_ctas": 1
+      },
+      "expected_decision": "APPROVE",
+      "expected_node_outcomes": {},
+      "actual_outcome_value": 8900.0,
+      "notes": "Carousel proof winner (45d active) — baseline threshold 60d is too tight."
+    },
+    {
+      "case_id": "fn_04",
+      "inputs": {
+        "active_days": 48,
+        "has_qualifier": true,
+        "nav_links": 2,
+        "escape_hatches": 0,
+        "input_fields": 5,
+        "has_proof_markers": true,
+        "competing_ctas": 2
+      },
+      "expected_decision": "APPROVE",
+      "expected_node_outcomes": {},
+      "actual_outcome_value": 7600.0,
+      "notes": "Mid-tenure winner (48d active) — baseline threshold 60d is too tight."
+    },
+    {
+      "case_id": "fn_05",
+      "inputs": {
+        "active_days": 11,
+        "has_qualifier": true,
+        "nav_links": 1,
+        "escape_hatches": 0,
+        "input_fields": 4,
+        "has_proof_markers": true,
+        "competing_ctas": 1
+      },
+      "expected_decision": "REJECT",
+      "expected_node_outcomes": {},
+      "actual_outcome_value": -1200.0,
+      "notes": "Short-lived creative (11d) that had a qualifier but failed spend longevity."
+    },
+    {
+      "case_id": "fn_06",
+      "inputs": {
+        "active_days": 72,
+        "has_qualifier": true,
+        "nav_links": 6,
+        "escape_hatches": 3,
+        "input_fields": 4,
+        "has_proof_markers": true,
+        "competing_ctas": 1
+      },
+      "expected_decision": "REJECT",
+      "expected_node_outcomes": {},
+      "actual_outcome_value": -900.0,
+      "notes": "Strong ad sent to leaky homepage with 6 nav links."
+    },
+    {
+      "case_id": "fn_07",
+      "inputs": {
+        "active_days": 65,
+        "has_qualifier": true,
+        "nav_links": 1,
+        "escape_hatches": 0,
+        "input_fields": 4,
+        "has_proof_markers": false,
+        "competing_ctas": 4
+      },
+      "expected_decision": "REJECT",
+      "expected_node_outcomes": {},
+      "actual_outcome_value": -650.0,
+      "notes": "Landing page missing proof markers with 4 competing CTAs."
+    },
+    {
+      "case_id": "fn_08",
+      "inputs": {
+        "active_days": 80,
+        "has_qualifier": true,
+        "nav_links": 1,
+        "escape_hatches": 0
+      },
+      "expected_decision": "ESCALATE_OWNER",
+      "expected_node_outcomes": {},
+      "actual_outcome_value": null,
+      "notes": "Incomplete audit telemetry (missing input_fields) must abstain safely."
+    }
+  ]
+}

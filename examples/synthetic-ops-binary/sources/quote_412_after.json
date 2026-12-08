@@ -1,0 +1,9 @@
+{
+  "quote_id": "RS-412",
+  "customer_tier": "new_builder",
+  "quote_value": 47600,
+  "margin_pct": 26.0,
+  "deposit_pct": 35,
+  "lead_time_days": 9,
+  "status": "APPROVED_REVISED"
+}

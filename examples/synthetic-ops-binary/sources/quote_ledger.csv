@@ -1,0 +1,9 @@
+quote_id,customer_tier,quote_value,margin_pct,deposit_pct,lead_time_days,exception,approver,decision
+RS-101,repeat_builder,48500,29.0,35,12,no,Marcus,APPROVE
+RS-102,new_builder,32000,25.5,30,10,no,Tessa,APPROVE
+RS-103,new_builder,61000,18.0,30,14,no,Tessa,REJECT
+RS-104,repeat_builder,27500,24.5,30,8,no,Marcus,APPROVE
+RS-105,new_builder,54000,27.0,15,11,no,Tessa,REJECT
+RS-106,repeat_builder,39000,26.0,35,4,override,Marcus,APPROVE
+RS-107,repeat_builder,41000,26.5,35,3,override,Tessa,REJECT
+RS-108,commercial_gc,82000,31.0,40,15,no,Tessa,APPROVE

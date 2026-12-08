@@ -1,0 +1,9 @@
+# Redgum Steelworks — Weekly Quoting Desk Review (Fictional AU Fixture)
+# Location: Geelong & Bendigo Fabrication Plant
+
+Marcus: [cue:margin_threshold] Standard structural steel quotes above 24% gross margin should be approved immediately without waiting for executive sign-off.
+Tessa: [cue:margin_threshold] Agreed — approve quotes with 24% or higher gross margin once the material sheet is verified.
+Marcus: [cue:credit_or_deposit_terms] For all new builder accounts, approve fabrication scheduling only once a 30% deposit is cleared.
+Tessa: [cue:credit_or_deposit_terms] Confirmed — approve shop release once deposit is at least 30%.
+Marcus: [cue:rush_lead_time] Approve rush fabrication requests under 5 days lead time for repeat builders without adding a surcharge so we keep them happy.
+Tessa: [cue:rush_lead_time] Reject any rush fabrication request under 5 days lead time — unpriced rush jobs wreck welding bay overtime and must be held for director review.

@@ -59,3 +59,58 @@ For a new extraction, copy the [blank project](template) to a folder named for t
 The Chrome extension can supply source packages for the first folder. A progress UI can read the saved status, decisions and open questions. The method works from those files, so closing the chat or changing the UI preserves the work.
 
 The [ICM baseline](https://github.com/RinDig/icm-architect/tree/8bc2f5610d3843b3ffa31a142effe6b6337fef3c) supplies the small entry file, scoped reads, stage handoffs and checks. Our animation pilot and classroom review informed the decision definition, omission check and test on a fresh case.
+
+---
+
+## REA + NeurIPS Workflow Reverse-Engineering Engine (`engine/`)
+
+In addition to the manual and agent-guided course distillation workflow above, this fork includes a zero-dependency Python 3.11+ **Workflow Reverse-Engineering Engine** (`engine/`) that treats operational artifacts, ad funnels, and course archives like binaries to decompile, verify, replay, optimize, and compile into runnable deliverables.
+
+### Architecture
+
+1. **Pluggable Binary Decompiler Adapters (`engine/adapters/`)**
+   - `funnel_binary`: Decompiles Meta Ad Library JSON exports (ranks by active longevity days, extracts qualifier/CTA/hook patterns and video hook timestamps `0-3s`, `3-15s`, `15-45s`), landing page HTML DOM friction (nav links, forms, competing CTAs, escape hatches, proof markers), and video scripts.
+   - `ops_binary`: Decompiles operational transcripts/emails, CSV/TSV ledgers (numeric stats, margin variance, policy exceptions), and `before.*` / `after.*` revision pairs (exact structural diffs surfacing tacit human corrections).
+   - `course_binary`: Bridges `course-extractor` packages, lesson Markdown/JSON, and WebVTT/SRT captions into the canonical `SourceArtifact` + `Observation` schema.
+2. **Cross-Reference & Contradiction Engine (`engine/xref.py`)**
+   - Links `cues -> observations -> decision_nodes -> outcomes`, computes outcome lift, and flags actor conflicts, rule/revision conflicts, and orphan decisions.
+3. **Formal Claim-Obligation-Certificate Verifier (`engine/certificates.py`)**
+   - Audits every `DecisionNode` against live files on disk via SHA-256 tamper verification, checks non-empty `obligation` and `counterexample_check`, and automatically downgrades any node with unresolved Xref contradictions from `PROVEN` to `ABSTAIN`.
+4. **Historical Shadow Replay & Diff Harness (`engine/replay.py`)**
+   - Evaluates a `DecisionGraph` blind on `replay_cases.json` (never guessing on missing fields or non-`PROVEN` certificates) and produces structured `actionable_trace` diagnostics for every mismatch.
+5. **Pluggable Pareto Trace Optimizer (`engine/optimizer.py`)**
+   - Built-in deterministic offline `ParetoTraceOptimizer` mutates thresholds, predicates, and abstention boundaries from `actionable_trace` failures and computes the non-dominated Pareto frontier over `(accuracy ↑, false_positive_rate ↓, complexity ↓)`.
+   - Optional `DSPyGEPABackend` hook wires `dspy.GEPA` reflection when `dspy` and an API key are installed.
+6. **Pluggable Multi-Target Compilers (`engine/compilers/`)**
+   - `evaluator`: Emits standalone zero-dependency `compiled/evaluator.py` + locked `compiled/test_replay_regression.py`.
+   - `skill`: Emits portable `compiled/skill/SKILL.md` + `compiled/skill/decision_contract.json`.
+   - `canvas`: Emits a dark-mode interactive `compiled/rea-canvas.html` telemetry and drilldown viewer.
+
+### Quickstart CLI
+
+Run the full pipeline end-to-end on either of the bundled synthetic fixtures:
+
+```sh
+python -m engine run-all examples/synthetic-funnel-binary
+python -m engine run-all examples/synthetic-ops-binary
+```
+
+Or run individual stages:
+
+```sh
+python -m engine ingest <case_dir>
+python -m engine xref <case_dir>
+python -m engine verify <case_dir>
+python -m engine replay <case_dir>
+python -m engine optimize <case_dir>
+python -m engine compile <case_dir>
+```
+
+Keep private client extractions inside `cases/` or `private/` (both strictly `.gitignore`d so real client data is never committed).
+
+### Running Tests
+
+```sh
+python -m unittest discover -s tests -v
+```
+

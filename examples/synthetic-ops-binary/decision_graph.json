@@ -1,0 +1,436 @@
+{
+  "case_id": "redgum-steelworks-quoting",
+  "domain": "operational_quoting_desk",
+  "version": "1.0.0",
+  "adapters_used": [
+    "ops_binary"
+  ],
+  "nodes": [
+    {
+      "id": "node_margin_floor",
+      "stage": "01-pricing",
+      "title": "Gross Margin Floor Check",
+      "question": "Does the quoted structural steel job meet the minimum gross margin floor?",
+      "cues": [
+        "margin_threshold"
+      ],
+      "predicates": [
+        {
+          "field": "margin_pct",
+          "op": "gte",
+          "value": 28.0
+        }
+      ],
+      "on_pass": "node_deposit_terms",
+      "on_fail": "REJECT",
+      "on_abstain": "ESCALATE_OWNER",
+      "owner_required": false,
+      "evidence_ids": [
+        "obs_tbl_quote_ledger_rs_101_001",
+        "obs_tbl_quote_ledger_rs_102_002",
+        "obs_tbl_quote_ledger_rs_104_004",
+        "obs_ops_quoting_call_transcript_l4_004",
+        "obs_ops_quoting_call_transcript_l5_005"
+      ],
+      "obligation": "Every self-approved structural steel quote must protect plant gross margin above floor.",
+      "counterexample_check": "Reject quotes whose gross margin falls below the approved floor (e.g. RS-103 at 18%).",
+      "weight": 1.0
+    },
+    {
+      "id": "node_deposit_terms",
+      "stage": "02-commercial",
+      "title": "Cleared Deposit Gate",
+      "question": "Has the buyer agreed to at least a 30% deposit before fabrication release?",
+      "cues": [
+        "credit_or_deposit_terms"
+      ],
+      "predicates": [
+        {
+          "field": "deposit_pct",
+          "op": "gte",
+          "value": 30.0
+        }
+      ],
+      "on_pass": "node_standard_lead_check",
+      "on_fail": "REJECT",
+      "on_abstain": "ESCALATE_OWNER",
+      "owner_required": false,
+      "evidence_ids": [
+        "obs_ops_quoting_call_transcript_l6_006",
+        "obs_ops_quoting_call_transcript_l7_007"
+      ],
+      "obligation": "Fabrication release requires >=30% cleared deposit to cover raw steel purchase.",
+      "counterexample_check": "Reject low-deposit requests (e.g. RS-105 at 15% deposit).",
+      "weight": 1.0
+    },
+    {
+      "id": "node_standard_lead_check",
+      "stage": "03-scheduling",
+      "title": "Standard Fabrication Lead-Time Check",
+      "question": "Does the requested delivery allow standard plant scheduling (>=6 business days)?",
+      "cues": [
+        "tacit_revision_margin_pct",
+        "tacit_revision_deposit_pct"
+      ],
+      "predicates": [
+        {
+          "field": "lead_time_days",
+          "op": "gte",
+          "value": 6
+        }
+      ],
+      "on_pass": "APPROVE",
+      "on_fail": "node_rush_schedule_gate",
+      "on_abstain": "ESCALATE_OWNER",
+      "owner_required": false,
+      "evidence_ids": [
+        "obs_diff_quote_412_after_001",
+        "obs_diff_quote_412_after_002",
+        "obs_diff_quote_412_after_003",
+        "obs_diff_quote_412_after_004"
+      ],
+      "obligation": "Standard jobs with >=6 days lead time flow directly into shop scheduling after margin & deposit pass.",
+      "counterexample_check": "Route sub-6-day rush requests to the rush exception gate instead of auto-approving.",
+      "weight": 1.0
+    },
+    {
+      "id": "node_rush_schedule_gate",
+      "stage": "04-rush-exception",
+      "title": "Rush Fabrication Exception Gate",
+      "question": "Can a repeat builder rush order (<6 days) be approved without a 15% overtime surcharge?",
+      "cues": [
+        "rush_lead_time",
+        "policy_exception"
+      ],
+      "predicates": [
+        {
+          "field": "rush_surcharge_pct",
+          "op": "gte",
+          "value": 15.0
+        }
+      ],
+      "on_pass": "APPROVE",
+      "on_fail": "REJECT",
+      "on_abstain": "ESCALATE_OWNER",
+      "owner_required": false,
+      "evidence_ids": [
+        "obs_tbl_quote_ledger_rs_106_006",
+        "obs_tbl_quote_ledger_rs_107_007",
+        "obs_ops_quoting_call_transcript_l8_008",
+        "obs_ops_quoting_call_transcript_l9_009"
+      ],
+      "obligation": "Unresolved actor disagreement between Marcus (approve rush) and Tessa (reject unpriced rush) forces owner escalation.",
+      "counterexample_check": "Do not auto-approve or auto-reject rush exceptions until executive policy conflict is resolved.",
+      "weight": 1.0
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "art_sources_quote_412_before_json",
+      "adapter": "ops_binary",
+      "path": "sources/quote_412_before.json",
+      "sha256": "666d18c5a5a7b0b9c2349c6dc0a77cff5c169485a75e18b3baa3a257abc0b56a",
+      "kind": "before_snapshot",
+      "metadata": {
+        "paired_with": "quote_412_after.json"
+      },
+      "excerpt": "{\n  \"quote_id\": \"RS-412\",\n  \"customer_tier\": \"new_builder\",\n  \"quote_value\": 44000,\n  \"margin_pct\": 19.5,\n  \"deposit_pct\": 20,\n  \"lead_time_days\": 9,\n  \"status\": \"DRAFT\"\n}\n",
+      "extracted_signals": {
+        "diff_count": 4
+      }
+    },
+    {
+      "id": "art_sources_quote_412_after_json",
+      "adapter": "ops_binary",
+      "path": "sources/quote_412_after.json",
+      "sha256": "a2019cdfdea1c423cd62c7589d3b03ea45bdcc87d3354415d2e3911cfe7c263d",
+      "kind": "after_revision",
+      "metadata": {
+        "paired_with": "quote_412_before.json"
+      },
+      "excerpt": "{\n  \"quote_id\": \"RS-412\",\n  \"customer_tier\": \"new_builder\",\n  \"quote_value\": 47600,\n  \"margin_pct\": 26.0,\n  \"deposit_pct\": 35,\n  \"lead_time_days\": 9,\n  \"status\": \"APPROVED_REVISED\"\n}\n",
+      "extracted_signals": {
+        "structural_diffs": [
+          {
+            "field": "deposit_pct",
+            "before": 20,
+            "after": 35
+          },
+          {
+            "field": "margin_pct",
+            "before": 19.5,
+            "after": 26.0
+          },
+          {
+            "field": "quote_value",
+            "before": 44000,
+            "after": 47600
+          },
+          {
+            "field": "status",
+            "before": "DRAFT",
+            "after": "APPROVED_REVISED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "art_sources_quote_ledger_csv",
+      "adapter": "ops_binary",
+      "path": "sources/quote_ledger.csv",
+      "sha256": "f2637bf794051779ba29dc9a9c506d1d069c2cd5034f7fc991b8c84d0ce0c52f",
+      "kind": "tabular_ledger",
+      "metadata": {
+        "row_count": 8,
+        "columns": [
+          "quote_id",
+          "customer_tier",
+          "quote_value",
+          "margin_pct",
+          "deposit_pct",
+          "lead_time_days",
+          "exception",
+          "approver",
+          "decision"
+        ]
+      },
+      "excerpt": "Table quote_ledger.csv: 8 rows, columns=quote_id, customer_tier, quote_value, margin_pct, deposit_pct, lead_time_days, exception, approver",
+      "extracted_signals": {
+        "numeric_stats": {
+          "quote_value": {
+            "min": 27500.0,
+            "max": 82000.0,
+            "mean": 48125.0,
+            "stdev": 16459.7046
+          },
+          "margin_pct": {
+            "min": 18.0,
+            "max": 31.0,
+            "mean": 25.9375,
+            "stdev": 3.5658
+          },
+          "deposit_pct": {
+            "min": 15.0,
+            "max": 40.0,
+            "mean": 31.25,
+            "stdev": 6.9597
+          },
+          "lead_time_days": {
+            "min": 3.0,
+            "max": 15.0,
+            "mean": 9.625,
+            "stdev": 4.0908
+          }
+        },
+        "row_count": 8
+      }
+    },
+    {
+      "id": "art_sources_quoting_call_transcript_txt",
+      "adapter": "ops_binary",
+      "path": "sources/quoting_call_transcript.txt",
+      "sha256": "6ee010d0dcfee144aa57da7a56348c882640a4bd2624aeb0a3c59186884dfb17",
+      "kind": "transcript_or_email",
+      "metadata": {
+        "line_count": 9
+      },
+      "excerpt": "# Redgum Steelworks — Weekly Quoting Desk Review (Fictional AU Fixture) # Location: Geelong & Bendigo Fabrication Plant Marcus: [cue:margin_threshold] Standard structural steel quotes above 24% gross margin should be approved immediately without waiting for executive sign-off.",
+      "extracted_signals": {
+        "quoted_numbers": [
+          "24%",
+          "24%",
+          "30%",
+          "30%",
+          "5",
+          "5"
+        ],
+        "actors": [
+          "Marcus",
+          "Tessa"
+        ]
+      }
+    }
+  ],
+  "observations": [
+    {
+      "id": "obs_diff_quote_412_after_001",
+      "artifact_id": "art_sources_quote_412_after_json",
+      "span": "diff:quote_412_before.json->quote_412_after.json#1",
+      "actor": "human_reviewer",
+      "cue": "tacit_revision_deposit_pct",
+      "action": "changed deposit_pct: 20 -> 35",
+      "outcome": "human_correction",
+      "polarity": "revision"
+    },
+    {
+      "id": "obs_diff_quote_412_after_002",
+      "artifact_id": "art_sources_quote_412_after_json",
+      "span": "diff:quote_412_before.json->quote_412_after.json#2",
+      "actor": "human_reviewer",
+      "cue": "tacit_revision_margin_pct",
+      "action": "changed margin_pct: 19.5 -> 26.0",
+      "outcome": "human_correction",
+      "polarity": "revision"
+    },
+    {
+      "id": "obs_diff_quote_412_after_003",
+      "artifact_id": "art_sources_quote_412_after_json",
+      "span": "diff:quote_412_before.json->quote_412_after.json#3",
+      "actor": "human_reviewer",
+      "cue": "tacit_revision_quote_value",
+      "action": "changed quote_value: 44000 -> 47600",
+      "outcome": "human_correction",
+      "polarity": "revision"
+    },
+    {
+      "id": "obs_diff_quote_412_after_004",
+      "artifact_id": "art_sources_quote_412_after_json",
+      "span": "diff:quote_412_before.json->quote_412_after.json#4",
+      "actor": "human_reviewer",
+      "cue": "tacit_revision_status",
+      "action": "changed status: 'DRAFT' -> 'APPROVED_REVISED'",
+      "outcome": "human_correction",
+      "polarity": "revision"
+    },
+    {
+      "id": "obs_tbl_quote_ledger_rs_101_001",
+      "artifact_id": "art_sources_quote_ledger_csv",
+      "span": "row:1 (RS-101)",
+      "actor": "Marcus",
+      "cue": "margin_threshold",
+      "action": "margin=29.0, exception=no",
+      "outcome": "APPROVE",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_tbl_quote_ledger_rs_102_002",
+      "artifact_id": "art_sources_quote_ledger_csv",
+      "span": "row:2 (RS-102)",
+      "actor": "Tessa",
+      "cue": "margin_threshold",
+      "action": "margin=25.5, exception=no",
+      "outcome": "APPROVE",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_tbl_quote_ledger_rs_103_003",
+      "artifact_id": "art_sources_quote_ledger_csv",
+      "span": "row:3 (RS-103)",
+      "actor": "Tessa",
+      "cue": "margin_variance",
+      "action": "margin=18.0, exception=no",
+      "outcome": "REJECT",
+      "polarity": "loss"
+    },
+    {
+      "id": "obs_tbl_quote_ledger_rs_104_004",
+      "artifact_id": "art_sources_quote_ledger_csv",
+      "span": "row:4 (RS-104)",
+      "actor": "Marcus",
+      "cue": "margin_threshold",
+      "action": "margin=24.5, exception=no",
+      "outcome": "APPROVE",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_tbl_quote_ledger_rs_105_005",
+      "artifact_id": "art_sources_quote_ledger_csv",
+      "span": "row:5 (RS-105)",
+      "actor": "Tessa",
+      "cue": "low_deposit_rejection",
+      "action": "margin=27.0, exception=no",
+      "outcome": "REJECT",
+      "polarity": "loss"
+    },
+    {
+      "id": "obs_tbl_quote_ledger_rs_106_006",
+      "artifact_id": "art_sources_quote_ledger_csv",
+      "span": "row:6 (RS-106)",
+      "actor": "Marcus",
+      "cue": "policy_exception",
+      "action": "margin=26.0, exception=override",
+      "outcome": "APPROVE",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_tbl_quote_ledger_rs_107_007",
+      "artifact_id": "art_sources_quote_ledger_csv",
+      "span": "row:7 (RS-107)",
+      "actor": "Tessa",
+      "cue": "policy_exception",
+      "action": "margin=26.5, exception=override",
+      "outcome": "REJECT",
+      "polarity": "loss"
+    },
+    {
+      "id": "obs_tbl_quote_ledger_rs_108_008",
+      "artifact_id": "art_sources_quote_ledger_csv",
+      "span": "row:8 (RS-108)",
+      "actor": "Tessa",
+      "cue": "margin_variance",
+      "action": "margin=31.0, exception=no",
+      "outcome": "APPROVE",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_ops_quoting_call_transcript_l4_004",
+      "artifact_id": "art_sources_quoting_call_transcript_txt",
+      "span": "line:4",
+      "actor": "Marcus",
+      "cue": "margin_threshold",
+      "action": "[cue:margin_threshold] Standard structural steel quotes above 24% gross margin should be approved immediately without waiting for executive sign-off.",
+      "outcome": "APPROVE",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_ops_quoting_call_transcript_l5_005",
+      "artifact_id": "art_sources_quoting_call_transcript_txt",
+      "span": "line:5",
+      "actor": "Tessa",
+      "cue": "margin_threshold",
+      "action": "[cue:margin_threshold] Agreed — approve quotes with 24% or higher gross margin once the material sheet is verified.",
+      "outcome": "APPROVE",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_ops_quoting_call_transcript_l6_006",
+      "artifact_id": "art_sources_quoting_call_transcript_txt",
+      "span": "line:6",
+      "actor": "Marcus",
+      "cue": "credit_or_deposit_terms",
+      "action": "[cue:credit_or_deposit_terms] For all new builder accounts, approve fabrication scheduling only once a 30% deposit is cleared.",
+      "outcome": "APPROVE",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_ops_quoting_call_transcript_l7_007",
+      "artifact_id": "art_sources_quoting_call_transcript_txt",
+      "span": "line:7",
+      "actor": "Tessa",
+      "cue": "credit_or_deposit_terms",
+      "action": "[cue:credit_or_deposit_terms] Confirmed — approve shop release once deposit is at least 30%.",
+      "outcome": "APPROVE",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_ops_quoting_call_transcript_l8_008",
+      "artifact_id": "art_sources_quoting_call_transcript_txt",
+      "span": "line:8",
+      "actor": "Marcus",
+      "cue": "rush_lead_time",
+      "action": "[cue:rush_lead_time] Approve rush fabrication requests under 5 days lead time for repeat builders without adding a surcharge so we keep them happy.",
+      "outcome": "APPROVE",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_ops_quoting_call_transcript_l9_009",
+      "artifact_id": "art_sources_quoting_call_transcript_txt",
+      "span": "line:9",
+      "actor": "Tessa",
+      "cue": "rush_lead_time",
+      "action": "[cue:rush_lead_time] Reject any rush fabrication request under 5 days lead time — unpriced rush jobs wreck welding bay overtime and must be held for director review.",
+      "outcome": "REJECT",
+      "polarity": "loss"
+    }
+  ]
+}

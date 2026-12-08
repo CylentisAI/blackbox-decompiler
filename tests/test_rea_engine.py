@@ -1,0 +1,423 @@
+"""Comprehensive tests for the REA + NeurIPS Workflow Reverse-Engineering Engine."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from engine.adapters import (
+    ADAPTER_REGISTRY,
+    decompile_directory,
+    list_adapters,
+)
+from engine.certificates import verify_graph
+from engine.compilers import compile_graph, list_emitters
+from engine.optimizer import DSPyGEPABackend, ParetoTraceOptimizer, compute_pareto_frontier
+from engine.replay import evaluate_graph, evaluate_predicate, load_replay_cases, run_replay
+from engine.schema import (
+    DecisionGraph,
+    DecisionNode,
+    Observation,
+    ParetoCandidate,
+    RulePredicate,
+    SourceArtifact,
+)
+from engine.xref import build_xref
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+FUNNEL_EXAMPLE = REPO_ROOT / "examples" / "synthetic-funnel-binary"
+OPS_EXAMPLE = REPO_ROOT / "examples" / "synthetic-ops-binary"
+
+
+class SchemaTests(unittest.TestCase):
+    def test_decision_graph_roundtrip_and_validation(self) -> None:
+        graph = DecisionGraph.load(FUNNEL_EXAMPLE / "decision_graph.json")
+        restored = DecisionGraph.from_dict(graph.to_dict())
+        self.assertEqual(graph.case_id, restored.case_id)
+        self.assertEqual(len(graph.nodes), len(restored.nodes))
+        self.assertEqual(len(graph.artifacts), len(restored.artifacts))
+
+        with self.assertRaises(ValueError):
+            Observation(
+                id="bad",
+                artifact_id="art",
+                span="s",
+                actor="a",
+                cue="c",
+                action="x",
+                outcome="y",
+                polarity="invalid",  # type: ignore[arg-type]
+            )
+
+        with self.assertRaises(ValueError):
+            RulePredicate(field="x", op="invalid_op", value=1)  # type: ignore[arg-type]
+
+
+class AdapterTests(unittest.TestCase):
+    def test_all_builtin_adapters_registered(self) -> None:
+        names = list_adapters()
+        self.assertIn("funnel_binary", names)
+        self.assertIn("ops_binary", names)
+        self.assertIn("course_binary", names)
+        self.assertEqual(len(ADAPTER_REGISTRY), len(names))
+
+    def test_funnel_binary_adapter_decompilation(self) -> None:
+        artifacts, observations = decompile_directory(FUNNEL_EXAMPLE, adapters=["funnel_binary"])
+        kinds = {a.kind for a in artifacts}
+        self.assertEqual(kinds, {"meta_ad_library", "landing_page_html", "video_hook_script"})
+
+        ad_art = next(a for a in artifacts if a.kind == "meta_ad_library")
+        ranked = ad_art.extracted_signals["ranked_ads"]
+        self.assertEqual(ranked[0]["ad_id"], "hv_ad_001")
+        self.assertGreater(ranked[0]["active_days"], ranked[-1]["active_days"])
+        self.assertIn("0-3s", ranked[0]["video_timestamps"])
+        self.assertTrue(ranked[0]["qualifiers"])
+
+        lp_art = next(a for a in artifacts if a.kind == "landing_page_html")
+        self.assertLessEqual(lp_art.extracted_signals["nav_link_count"], 2)
+        self.assertEqual(lp_art.extracted_signals["escape_hatch_count"], 0)
+        self.assertEqual(lp_art.extracted_signals["form_count"], 1)
+        self.assertEqual(lp_art.extracted_signals["input_field_count"], 4)
+        self.assertEqual(lp_art.extracted_signals["calendar_embed_count"], 1)
+        self.assertTrue(lp_art.extracted_signals["has_headline_proof_match"])
+        self.assertGreaterEqual(len(observations), 8)
+
+    def test_ops_binary_adapter_decompilation_and_before_after_diff(self) -> None:
+        artifacts, observations = decompile_directory(OPS_EXAMPLE, adapters=["ops_binary"])
+        kinds = {a.kind for a in artifacts}
+        self.assertEqual(
+            kinds,
+            {"transcript_or_email", "tabular_ledger", "before_snapshot", "after_revision"},
+        )
+        after_art = next(a for a in artifacts if a.kind == "after_revision")
+        diff_fields = {d["field"] for d in after_art.extracted_signals["structural_diffs"]}
+        self.assertIn("margin_pct", diff_fields)
+        self.assertIn("deposit_pct", diff_fields)
+
+        rev_obs = [o for o in observations if o.polarity == "revision"]
+        self.assertGreaterEqual(len(rev_obs), 2)
+
+    def test_course_binary_adapter_md_json_and_vtt(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lessons = root / "lessons"
+            lessons.mkdir()
+            (lessons / "lesson_01.md").write_text(
+                "# Lesson 1: Layout Check\n"
+                "Always verify that the headline matches the source metric.\n"
+                "Never approve a draft with missing citations.\n",
+                encoding="utf-8",
+            )
+            (lessons / "course_package.json").write_text(
+                json.dumps(
+                    {
+                        "title": "Synthetic Editing Course",
+                        "lessons": [
+                            {
+                                "title": "Pacing",
+                                "transcript": "When you notice a 4 second pause, stop and trim the clip.",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (lessons / "lesson_01.vtt").write_text(
+                "WEBVTT\n\n"
+                "00:00:01.000 --> 00:00:04.000\n"
+                "If you see clipped audio, reject if peak exceeds 0dB.\n",
+                encoding="utf-8",
+            )
+
+            artifacts, observations = decompile_directory(root, adapters=["course_binary"])
+            self.assertEqual(len(artifacts), 3)
+            self.assertEqual(
+                {a.kind for a in artifacts},
+                {"course_lesson_markdown", "course_package_json", "course_captions"},
+            )
+            self.assertGreaterEqual(len(observations), 4)
+            self.assertTrue(all(o.actor == "instructor" for o in observations))
+
+
+class XrefAndCertificateTests(unittest.TestCase):
+    def test_xref_detects_actor_contradiction_and_orphans(self) -> None:
+        ops_graph = DecisionGraph.load(OPS_EXAMPLE / "decision_graph.json")
+        xref = build_xref(ops_graph)
+        conflict_cues = {c.cue for c in xref.contradictions}
+        self.assertIn("rush_lead_time", conflict_cues)
+        rush_conflict = next(c for c in xref.contradictions if c.cue == "rush_lead_time")
+        self.assertEqual(rush_conflict.kind, "actor_conflict")
+        self.assertIn("Marcus", rush_conflict.actors)
+        self.assertIn("Tessa", rush_conflict.actors)
+        self.assertIn("node_rush_schedule_gate", rush_conflict.node_ids)
+
+        # Orphan node check
+        ops_graph.nodes.append(
+            DecisionNode(
+                id="node_orphan_test",
+                stage="99-orphan",
+                title="Orphan Node",
+                question="Unbacked?",
+                predicates=[RulePredicate(field="x", op="eq", value=1)],
+                evidence_ids=[],
+                obligation="Must have evidence.",
+                counterexample_check="Fails if unsupported.",
+            )
+        )
+        xref2 = build_xref(ops_graph)
+        self.assertTrue(
+            any(c.kind == "orphan_decision" and "node_orphan_test" in c.node_ids for c in xref2.contradictions)
+        )
+
+    def test_certificates_proven_on_clean_funnel(self) -> None:
+        graph = DecisionGraph.load(FUNNEL_EXAMPLE / "decision_graph.json")
+        report = verify_graph(graph, FUNNEL_EXAMPLE)
+        self.assertTrue(report.gate_passed)
+        self.assertEqual(report.proven_count, 3)
+        self.assertEqual(report.unproven_count, 0)
+        self.assertEqual(report.abstain_count, 0)
+
+    def test_certificates_downgrade_contradiction_to_abstain(self) -> None:
+        graph = DecisionGraph.load(OPS_EXAMPLE / "decision_graph.json")
+        report = verify_graph(graph, OPS_EXAMPLE)
+        self.assertTrue(report.gate_passed)
+        by_node = report.by_node_id()
+        self.assertEqual(by_node["node_margin_floor"].status, "PROVEN")
+        self.assertEqual(by_node["node_deposit_terms"].status, "PROVEN")
+        self.assertEqual(by_node["node_rush_schedule_gate"].status, "ABSTAIN")
+
+    def test_certificates_detect_sha256_tampering(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            case_copy = Path(tmp) / "funnel"
+            shutil.copytree(FUNNEL_EXAMPLE, case_copy)
+
+            # Tamper with landing_page.html after hash was recorded
+            lp = case_copy / "sources" / "landing_page.html"
+            lp.write_text(lp.read_text(encoding="utf-8") + "\n<!-- tampered -->\n", encoding="utf-8")
+
+            graph = DecisionGraph.load(case_copy / "decision_graph.json")
+            report = verify_graph(graph, case_copy)
+            self.assertFalse(report.gate_passed)
+            self.assertGreater(report.unproven_count, 0)
+            by_node = report.by_node_id()
+            self.assertEqual(by_node["node_lp_friction_gate"].status, "UNPROVEN")
+            self.assertTrue(
+                any("SHA-256 mismatch" in r for r in by_node["node_lp_friction_gate"].reasons)
+            )
+
+
+class ReplayAndOptimizerTests(unittest.TestCase):
+    def test_all_predicate_operators(self) -> None:
+        sample = {"a": 10, "b": "Solar Roof", "tags": ["au", "nsw"], "present": True}
+        self.assertTrue(evaluate_predicate(RulePredicate("a", "eq", 10), sample)["passed"])
+        self.assertTrue(evaluate_predicate(RulePredicate("a", "neq", 5), sample)["passed"])
+        self.assertTrue(evaluate_predicate(RulePredicate("a", "gt", 9), sample)["passed"])
+        self.assertTrue(evaluate_predicate(RulePredicate("a", "gte", 10), sample)["passed"])
+        self.assertTrue(evaluate_predicate(RulePredicate("a", "lt", 11), sample)["passed"])
+        self.assertTrue(evaluate_predicate(RulePredicate("a", "lte", 10), sample)["passed"])
+        self.assertTrue(evaluate_predicate(RulePredicate("a", "in", [5, 10, 15]), sample)["passed"])
+        self.assertTrue(evaluate_predicate(RulePredicate("b", "contains", "solar"), sample)["passed"])
+        self.assertTrue(evaluate_predicate(RulePredicate("tags", "contains", "nsw"), sample)["passed"])
+        self.assertTrue(evaluate_predicate(RulePredicate("b", "regex", r"^Solar\s+Roof$"), sample)["passed"])
+        self.assertTrue(evaluate_predicate(RulePredicate("present", "exists", True), sample)["passed"])
+        self.assertTrue(evaluate_predicate(RulePredicate("absent", "exists", False), sample)["passed"])
+
+    def test_shadow_replay_abstains_on_missing_and_generates_actionable_trace(self) -> None:
+        graph = DecisionGraph.load(FUNNEL_EXAMPLE / "decision_graph.json")
+        certs = verify_graph(graph, FUNNEL_EXAMPLE)
+        cases = load_replay_cases(FUNNEL_EXAMPLE / "replay_cases.json")
+        report = run_replay(graph, cases, certificate_report=certs)
+
+        self.assertEqual(report.total_cases, 8)
+        self.assertAlmostEqual(report.accuracy, 0.75)
+        self.assertEqual(report.false_positive_rate, 0.0)
+
+        # Missing-field case fn_08 abstained cleanly
+        diff_08 = next(d for d in report.diffs if d.case_id == "fn_08")
+        self.assertTrue(diff_08.abstained)
+        self.assertTrue(diff_08.matched)
+
+        # Mismatch case fn_03 has structured actionable_trace
+        diff_03 = next(d for d in report.diffs if d.case_id == "fn_03")
+        self.assertFalse(diff_03.matched)
+        self.assertIn("failing_predicates", diff_03.actionable_trace)
+        self.assertEqual(diff_03.actionable_trace["failing_predicates"][0]["field"], "active_days")
+
+    def test_pareto_optimizer_improves_both_fixtures(self) -> None:
+        opt = ParetoTraceOptimizer()
+        for case_dir in (FUNNEL_EXAMPLE, OPS_EXAMPLE):
+            with self.subTest(case=case_dir.name):
+                graph = DecisionGraph.load(case_dir / "decision_graph.json")
+                certs = verify_graph(graph, case_dir)
+                cases = load_replay_cases(case_dir / "replay_cases.json")
+                base = run_replay(graph, cases, certificate_report=certs)
+                result = opt.optimize(graph, cases, baseline_report=base, certificate_report=certs)
+
+                self.assertGreater(result["best_metrics"]["accuracy"], base.accuracy)
+                self.assertEqual(result["best_metrics"]["accuracy"], 1.0)
+                self.assertEqual(result["best_metrics"]["false_positive_rate"], 0.0)
+                self.assertGreaterEqual(result["pareto_frontier_count"], 1)
+                self.assertTrue(all(c["is_pareto_optimal"] for c in result["pareto_frontier"]))
+
+    def test_pareto_dominance_math(self) -> None:
+        c1 = ParetoCandidate("c1", [], accuracy=0.9, abstention_rate=0.1, false_positive_rate=0.0, complexity=3)
+        c2 = ParetoCandidate("c2", [], accuracy=0.8, abstention_rate=0.1, false_positive_rate=0.05, complexity=4)
+        c3 = ParetoCandidate("c3", [], accuracy=0.85, abstention_rate=0.1, false_positive_rate=0.0, complexity=2)
+        ranked = compute_pareto_frontier([c1, c2, c3])
+        frontier_ids = {c.candidate_id for c in ranked if c.is_pareto_optimal}
+        self.assertEqual(frontier_ids, {"c1", "c3"})
+
+    def test_dspy_gepa_backend_hook_cleanly_reports_availability(self) -> None:
+        backend = DSPyGEPABackend()
+        info = backend.availability_report()
+        self.assertEqual(info["backend"], "dspy_gepa")
+        self.assertIn("dspy_installed", info)
+        self.assertIn("api_key_present", info)
+        if not backend.is_available():
+            graph = DecisionGraph.load(FUNNEL_EXAMPLE / "decision_graph.json")
+            cases = load_replay_cases(FUNNEL_EXAMPLE / "replay_cases.json")
+            with self.assertRaises(RuntimeError):
+                backend.optimize(graph, cases)
+
+
+class CompilerAndCLISubprocessTests(unittest.TestCase):
+    def test_compilers_emit_and_generated_evaluator_and_regression_suite_pass_in_subprocess(self) -> None:
+        self.assertEqual(set(list_emitters()), {"canvas", "evaluator", "skill"})
+
+        with tempfile.TemporaryDirectory() as tmp:
+            case_copy = Path(tmp) / "ops_case"
+            shutil.copytree(OPS_EXAMPLE, case_copy)
+
+            # Run full CLI pipeline with --apply-best --json
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "engine",
+                    "run-all",
+                    str(case_copy),
+                    "--apply-best",
+                    "--json",
+                ],
+                cwd=str(REPO_ROOT),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, f"CLI failed:\n{proc.stderr}\n{proc.stdout}")
+            summary = json.loads(proc.stdout)
+            self.assertTrue(summary["certificates"]["gate_passed"])
+            self.assertEqual(summary["optimize"]["best_accuracy"], 1.0)
+
+            compiled_dir = case_copy / "compiled"
+            eval_py = compiled_dir / "evaluator.py"
+            reg_py = compiled_dir / "test_replay_regression.py"
+            skill_md = compiled_dir / "skill" / "SKILL.md"
+            contract_json = compiled_dir / "skill" / "decision_contract.json"
+            canvas_html = compiled_dir / "rea-canvas.html"
+
+            for path in (eval_py, reg_py, skill_md, contract_json, canvas_html):
+                self.assertTrue(path.exists(), f"Missing compiled artifact: {path}")
+
+            # 1. Execute generated standalone evaluator.py in an isolated subprocess
+            eval_proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(eval_py),
+                    json.dumps(
+                        {
+                            "margin_pct": 25.5,
+                            "deposit_pct": 30,
+                            "lead_time_days": 10,
+                            "rush_surcharge_pct": 0,
+                        }
+                    ),
+                ],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(eval_proc.returncode, 0, eval_proc.stderr)
+            eval_out = json.loads(eval_proc.stdout)
+            self.assertEqual(eval_out["decision"], "APPROVE")
+            self.assertFalse(eval_out["abstained"])
+
+            # 2. Verify rush order triggers certificate ABSTAIN -> ESCALATE_OWNER in standalone evaluator
+            rush_proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(eval_py),
+                    json.dumps(
+                        {
+                            "margin_pct": 29.5,
+                            "deposit_pct": 35,
+                            "lead_time_days": 4,
+                            "rush_surcharge_pct": 0,
+                        }
+                    ),
+                ],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(rush_proc.returncode, 0, rush_proc.stderr)
+            rush_out = json.loads(rush_proc.stdout)
+            self.assertEqual(rush_out["decision"], "ESCALATE_OWNER")
+            self.assertTrue(rush_out["abstained"])
+            self.assertTrue(rush_out["owner_escalation_required"])
+
+            # 3. Execute generated locked regression suite in subprocess
+            reg_proc = subprocess.run(
+                [sys.executable, "-m", "unittest", str(reg_py)],
+                cwd=str(compiled_dir),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(
+                reg_proc.returncode,
+                0,
+                f"Generated regression tests failed:\n{reg_proc.stderr}\n{reg_proc.stdout}",
+            )
+
+            # 4. Verify SKILL.md frontmatter & HTML canvas telemetry
+            skill_text = skill_md.read_text(encoding="utf-8")
+            self.assertTrue(skill_text.startswith("---\nname: redgum-steelworks-quoting\n"))
+            self.assertIn("Stage-by-Stage Decision Table", skill_text)
+
+            html_text = canvas_html.read_text(encoding="utf-8")
+            self.assertIn("REA Workflow Canvas", html_text)
+            self.assertIn("node_rush_schedule_gate", html_text)
+            self.assertIn("actor_conflict", html_text)
+
+    def test_individual_cli_subcommands_end_to_end(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            case_copy = Path(tmp) / "funnel_case"
+            shutil.copytree(FUNNEL_EXAMPLE, case_copy)
+            for cmd in ("ingest", "xref", "verify", "replay", "optimize", "compile"):
+                with self.subTest(subcommand=cmd):
+                    proc = subprocess.run(
+                        [sys.executable, "-m", "engine", cmd, str(case_copy)],
+                        cwd=str(REPO_ROOT),
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(
+                        proc.returncode,
+                        0,
+                        f"Subcommand {cmd} failed:\n{proc.stderr}\n{proc.stdout}",
+                    )
+                    parsed = json.loads(proc.stdout)
+                    self.assertIsInstance(parsed, dict)
+
+
+if __name__ == "__main__":
+    unittest.main()

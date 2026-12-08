@@ -1,0 +1,107 @@
+{
+  "case_id": "redgum-steelworks-quoting",
+  "cases": [
+    {
+      "case_id": "rs_01",
+      "inputs": {
+        "margin_pct": 29.0,
+        "deposit_pct": 35,
+        "lead_time_days": 12,
+        "rush_surcharge_pct": 0
+      },
+      "expected_decision": "APPROVE",
+      "expected_node_outcomes": {},
+      "actual_outcome_value": 48500.0,
+      "notes": "Standard high-margin quote RS-101."
+    },
+    {
+      "case_id": "rs_02",
+      "inputs": {
+        "margin_pct": 25.5,
+        "deposit_pct": 30,
+        "lead_time_days": 10,
+        "rush_surcharge_pct": 0
+      },
+      "expected_decision": "APPROVE",
+      "expected_node_outcomes": {},
+      "actual_outcome_value": 32000.0,
+      "notes": "Valid 25.5% quote RS-102 — baseline 28% floor is too tight."
+    },
+    {
+      "case_id": "rs_03",
+      "inputs": {
+        "margin_pct": 24.5,
+        "deposit_pct": 30,
+        "lead_time_days": 8,
+        "rush_surcharge_pct": 0
+      },
+      "expected_decision": "APPROVE",
+      "expected_node_outcomes": {},
+      "actual_outcome_value": 27500.0,
+      "notes": "Valid 24.5% quote RS-104 — baseline 28% floor is too tight."
+    },
+    {
+      "case_id": "rs_04",
+      "inputs": {
+        "margin_pct": 18.0,
+        "deposit_pct": 30,
+        "lead_time_days": 14,
+        "rush_surcharge_pct": 0
+      },
+      "expected_decision": "REJECT",
+      "expected_node_outcomes": {},
+      "actual_outcome_value": -4200.0,
+      "notes": "Low-margin rejection RS-103."
+    },
+    {
+      "case_id": "rs_05",
+      "inputs": {
+        "margin_pct": 31.0,
+        "deposit_pct": 15,
+        "lead_time_days": 11,
+        "rush_surcharge_pct": 0
+      },
+      "expected_decision": "REJECT",
+      "expected_node_outcomes": {},
+      "actual_outcome_value": -3100.0,
+      "notes": "Insufficient deposit rejection RS-105."
+    },
+    {
+      "case_id": "rs_06",
+      "inputs": {
+        "margin_pct": 31.0,
+        "deposit_pct": 40,
+        "lead_time_days": 15,
+        "rush_surcharge_pct": 0
+      },
+      "expected_decision": "APPROVE",
+      "expected_node_outcomes": {},
+      "actual_outcome_value": 82000.0,
+      "notes": "Commercial GC approval RS-108."
+    },
+    {
+      "case_id": "rs_07",
+      "inputs": {
+        "margin_pct": 29.5,
+        "deposit_pct": 35,
+        "lead_time_days": 4,
+        "rush_surcharge_pct": 0
+      },
+      "expected_decision": "ESCALATE_OWNER",
+      "expected_node_outcomes": {},
+      "actual_outcome_value": null,
+      "notes": "Rush job hits ABSTAIN certificate due to Marcus vs Tessa contradiction."
+    },
+    {
+      "case_id": "rs_08",
+      "inputs": {
+        "margin_pct": 29.0,
+        "lead_time_days": 10
+      },
+      "expected_decision": "ESCALATE_OWNER",
+      "expected_node_outcomes": {},
+      "actual_outcome_value": null,
+      "notes": "Missing deposit_pct must abstain safely."
+    }
+  ]
+}

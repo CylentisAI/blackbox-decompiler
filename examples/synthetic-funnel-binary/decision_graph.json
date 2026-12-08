@@ -1,0 +1,412 @@
+{
+  "case_id": "harbourview-solar-funnel",
+  "domain": "funnel_reverse_engineering",
+  "version": "1.0.0",
+  "adapters_used": [
+    "funnel_binary"
+  ],
+  "nodes": [
+    {
+      "id": "node_ad_longevity_qualifier",
+      "stage": "01-creative",
+      "title": "Ad Longevity & Explicit Qualifier Gate",
+      "question": "Has the creative proven sustained spend longevity AND called out an explicit homeowner/bill qualifier?",
+      "cues": [
+        "explicit_qualifier+structured_video_hook",
+        "explicit_qualifier",
+        "hook_qualifier_in_3s"
+      ],
+      "predicates": [
+        {
+          "field": "active_days",
+          "op": "gte",
+          "value": 60
+        },
+        {
+          "field": "has_qualifier",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "on_pass": "node_lp_friction_gate",
+      "on_fail": "REJECT",
+      "on_abstain": "ESCALATE_OWNER",
+      "owner_required": false,
+      "evidence_ids": [
+        "obs_ad_hv_ad_001_001",
+        "obs_ad_hv_ad_002_002",
+        "obs_ad_hv_ad_003_003",
+        "obs_vid_video_hook_script_0_3s_001"
+      ],
+      "obligation": "Winning ad creatives sustain multi-week active spend and self-qualify target buyers in the first 3 seconds.",
+      "counterexample_check": "Reject creatives that ran under 14 days or omit explicit bill/property qualifiers.",
+      "weight": 1.0
+    },
+    {
+      "id": "node_lp_friction_gate",
+      "stage": "02-landing-page",
+      "title": "Landing Page Friction & Escape-Hatch Gate",
+      "question": "Does the destination page eliminate navigation escape hatches and keep form friction at or below 5 fields?",
+      "cues": [
+        "zero_escape_nav",
+        "low_friction_capture"
+      ],
+      "predicates": [
+        {
+          "field": "nav_links",
+          "op": "lte",
+          "value": 2
+        },
+        {
+          "field": "escape_hatches",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "field": "input_fields",
+          "op": "lte",
+          "value": 5
+        }
+      ],
+      "on_pass": "node_message_proof_match",
+      "on_fail": "REJECT",
+      "on_abstain": "ESCALATE_OWNER",
+      "owner_required": false,
+      "evidence_ids": [
+        "obs_lp_landing_page_nav_001",
+        "obs_lp_landing_page_form_002"
+      ],
+      "obligation": "Dedicated funnel pages remove distracting header links and cap capture forms at 5 inputs or fewer.",
+      "counterexample_check": "Reject pages with >2 nav links, external blog/social escape hatches, or >5 form fields.",
+      "weight": 1.0
+    },
+    {
+      "id": "node_message_proof_match",
+      "stage": "03-conversion",
+      "title": "Headline Proof & Single-CTA Focus Gate",
+      "question": "Does the hero match the ad promise with verifiable local proof and avoid splitting attention across >2 CTAs?",
+      "cues": [
+        "headline_proof_match"
+      ],
+      "predicates": [
+        {
+          "field": "has_proof_markers",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "competing_ctas",
+          "op": "lte",
+          "value": 2
+        }
+      ],
+      "on_pass": "APPROVE",
+      "on_fail": "REJECT",
+      "on_abstain": "ESCALATE_OWNER",
+      "owner_required": false,
+      "evidence_ids": [
+        "obs_lp_landing_page_proof_003"
+      ],
+      "obligation": "Hero copy backs its offer with local proof markers (install counts, ratings, accreditation) and <=2 CTAs.",
+      "counterexample_check": "Reject pages lacking third-party proof markers or displaying 3+ competing CTAs.",
+      "weight": 1.0
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "art_sources_landing_page_html",
+      "adapter": "funnel_binary",
+      "path": "sources/landing_page.html",
+      "sha256": "71412ad831f0cc75408bafd7b93cc1813136aa60d686acd4e2da11e0b605e846",
+      "kind": "landing_page_html",
+      "metadata": {
+        "title": "Harbourview Solar — Free Roof & Bill Audit for Homeowners ($450+/qtr)",
+        "h1": "Hunter Homeowners Paying $450+/qtr: See Your Exact 10kW Solar Payback in 60 Seconds"
+      },
+      "excerpt": "H1: Hunter Homeowners Paying $450+/qtr: See Your Exact 10kW Solar Payback in 60 Seconds | nav_links=1 | forms=1 | ctas=1",
+      "extracted_signals": {
+        "title": "Harbourview Solar — Free Roof & Bill Audit for Homeowners ($450+/qtr)",
+        "h1": "Hunter Homeowners Paying $450+/qtr: See Your Exact 10kW Solar Payback in 60 Seconds",
+        "nav_link_count": 1,
+        "total_link_count": 1,
+        "form_count": 1,
+        "input_field_count": 4,
+        "calendar_embed_count": 1,
+        "competing_cta_count": 1,
+        "cta_labels": [
+          "Book Free Roof Audit"
+        ],
+        "proof_markers": [
+          "4.9/5",
+          "400+ homes",
+          "CEC Approved",
+          "Warranty"
+        ],
+        "qualifier_markers": [
+          "10kW",
+          "Homeowner"
+        ],
+        "escape_hatch_count": 0,
+        "escape_hatches": [],
+        "has_headline_proof_match": true
+      }
+    },
+    {
+      "id": "art_sources_meta_ad_library_json",
+      "adapter": "funnel_binary",
+      "path": "sources/meta_ad_library.json",
+      "sha256": "b08280c7ec4054780687fa30904ecff1ddb72904818f21eaaac5b410a82ee4f0",
+      "kind": "meta_ad_library",
+      "metadata": {
+        "advertiser": "Harbourview Solar (Fictional AU Fixture)",
+        "snapshot_date": "2026-04-01",
+        "total_ads": 5
+      },
+      "excerpt": "Meta Ad Library (5 ads): top ad hv_ad_001 ran 94d",
+      "extracted_signals": {
+        "ranked_ads": [
+          {
+            "ad_id": "hv_ad_001",
+            "active_days": 94,
+            "status": "active",
+            "format": "video_vertical",
+            "cta_type": "BOOK_AUDIT",
+            "headline": "Hunter Homeowners Paying $450+/qtr: Lock In Your 10kW Solar Quote",
+            "hook": "Homeowner with a $450+ power bill? Watch this 45-second roof breakdown.",
+            "qualifiers": [
+              "10kW",
+              "Homeowner",
+              "homeowner"
+            ],
+            "video_timestamps": {
+              "0-3s": "Homeowner paying $450+ a quarter for electricity? Stop scrolling.",
+              "3-15s": "Here is how a 10kW system with battery readiness cut a Newcastle family bill by 78%.",
+              "15-45s": "Tap Book Audit below for a 4-field roof check with zero pushy sales calls."
+            }
+          },
+          {
+            "ad_id": "hv_ad_002",
+            "active_days": 68,
+            "status": "active",
+            "format": "video_square",
+            "cta_type": "GET_QUOTE",
+            "headline": "Commercial Warehouse Roofs (30kW+): Cut Daytime Power Costs",
+            "hook": "Commercial fleet or warehouse owner with $2k+/mo power bills?",
+            "qualifiers": [
+              "$2k+",
+              "30kW",
+              "Commercial",
+              "commercial",
+              "fleet",
+              "roof owner"
+            ],
+            "video_timestamps": {
+              "0-3s": "Commercial warehouse owner spending $2k+ per month on daytime power?",
+              "3-15s": "We sized a 30kW array for a Wollongong joinery with a 2.9-year payback.",
+              "15-45s": "Request your commercial roof yield sheet in under 60 seconds."
+            }
+          },
+          {
+            "ad_id": "hv_ad_003",
+            "active_days": 45,
+            "status": "active",
+            "format": "carousel_proof",
+            "cta_type": "BOOK_AUDIT",
+            "headline": "Before & After Bills: $520/qtr to $48 Credit for Roof Owners",
+            "hook": "Real bill proof for homeowners spending $450+/qtr.",
+            "qualifiers": [
+              "Roof Owner",
+              "homeowner"
+            ],
+            "video_timestamps": {}
+          },
+          {
+            "ad_id": "hv_ad_005",
+            "active_days": 11,
+            "status": "inactive",
+            "format": "static_generic",
+            "cta_type": "LEARN_MORE",
+            "headline": "Spring Specials Available Now",
+            "hook": "Check out our latest solar packages.",
+            "qualifiers": [],
+            "video_timestamps": {}
+          },
+          {
+            "ad_id": "hv_ad_004",
+            "active_days": 7,
+            "status": "inactive",
+            "format": "static_generic",
+            "cta_type": "LEARN_MORE",
+            "headline": "Go Green With Solar Today",
+            "hook": "Solar is great for the planet and your wallet.",
+            "qualifiers": [],
+            "video_timestamps": {}
+          }
+        ],
+        "winner_count": 3,
+        "loser_count": 2,
+        "top_longevity_days": 94,
+        "winner_qualifiers": [
+          "$2k+",
+          "10kW",
+          "30kW",
+          "Commercial",
+          "Homeowner",
+          "Roof Owner",
+          "commercial",
+          "fleet",
+          "homeowner",
+          "roof owner"
+        ]
+      }
+    },
+    {
+      "id": "art_sources_video_hook_script_json",
+      "adapter": "funnel_binary",
+      "path": "sources/video_hook_script.json",
+      "sha256": "d7deb09169c0fbf9ce1e4208cfb59af7758ca15676da0aeef5cefa5e0899b3ec",
+      "kind": "video_hook_script",
+      "metadata": {
+        "video_id": "hv_vid_001",
+        "segment_count": 3
+      },
+      "excerpt": "45s qualifying video creative for Harbourview Solar residential campaign",
+      "extracted_signals": {
+        "segments": [
+          {
+            "window": "0-3s",
+            "visual": "Close-up of $540 quarterly electricity bill on kitchen bench",
+            "voiceover": "Homeowner paying $450+ a quarter for electricity? Look at this roof layout."
+          },
+          {
+            "window": "3-15s",
+            "visual": "Time-lapse of 10kW array install and real smart-meter drop",
+            "voiceover": "Over 1,400+ Hunter homes cut their quarterly bill by 78% with CEC Approved gear."
+          },
+          {
+            "window": "15-45s",
+            "visual": "4-field postcode form and instant roof shading preview",
+            "voiceover": "Tap Book Free Roof Audit below for your exact payback sheet."
+          }
+        ],
+        "windows": [
+          "0-3s",
+          "3-15s",
+          "15-45s"
+        ]
+      }
+    }
+  ],
+  "observations": [
+    {
+      "id": "obs_lp_landing_page_nav_001",
+      "artifact_id": "art_sources_landing_page_html",
+      "span": "dom:header/nav",
+      "actor": "funnel_architect",
+      "cue": "zero_escape_nav",
+      "action": "nav_links=1, escape_hatches=0",
+      "outcome": "focused_conversion_path",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_lp_landing_page_form_002",
+      "artifact_id": "art_sources_landing_page_html",
+      "span": "dom:form/calendar",
+      "actor": "funnel_architect",
+      "cue": "low_friction_capture",
+      "action": "forms=1, inputs=4, calendars=1",
+      "outcome": "qualified_lead_capture",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_lp_landing_page_proof_003",
+      "artifact_id": "art_sources_landing_page_html",
+      "span": "dom:hero/proof",
+      "actor": "funnel_architect",
+      "cue": "headline_proof_match",
+      "action": "ctas=1, proof_markers=4",
+      "outcome": "high_message_match",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_ad_hv_ad_001_001",
+      "artifact_id": "art_sources_meta_ad_library_json",
+      "span": "ad:hv_ad_001 (94d, video_vertical)",
+      "actor": "ad_buyer",
+      "cue": "explicit_qualifier+structured_video_hook",
+      "action": "cta=BOOK_AUDIT; qualifiers=['10kW', 'Homeowner', 'homeowner']; headline=Hunter Homeowners Paying $450+/qtr: Lock In Your 10kW Solar Quote",
+      "outcome": "long_running_winner (94d active)",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_ad_hv_ad_002_002",
+      "artifact_id": "art_sources_meta_ad_library_json",
+      "span": "ad:hv_ad_002 (68d, video_square)",
+      "actor": "ad_buyer",
+      "cue": "explicit_qualifier+structured_video_hook",
+      "action": "cta=GET_QUOTE; qualifiers=['$2k+', '30kW', 'Commercial', 'commercial', 'fleet', 'roof owner']; headline=Commercial Warehouse Roofs (30kW+): Cut Daytime Power Costs",
+      "outcome": "long_running_winner (68d active)",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_ad_hv_ad_003_003",
+      "artifact_id": "art_sources_meta_ad_library_json",
+      "span": "ad:hv_ad_003 (45d, carousel_proof)",
+      "actor": "ad_buyer",
+      "cue": "explicit_qualifier",
+      "action": "cta=BOOK_AUDIT; qualifiers=['Roof Owner', 'homeowner']; headline=Before & After Bills: $520/qtr to $48 Credit for Roof Owners",
+      "outcome": "long_running_winner (45d active)",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_ad_hv_ad_005_004",
+      "artifact_id": "art_sources_meta_ad_library_json",
+      "span": "ad:hv_ad_005 (11d, static_generic)",
+      "actor": "ad_buyer",
+      "cue": "missing_qualifier",
+      "action": "cta=LEARN_MORE; qualifiers=[]; headline=Spring Specials Available Now",
+      "outcome": "short_lived_loser (11d active)",
+      "polarity": "loss"
+    },
+    {
+      "id": "obs_ad_hv_ad_004_005",
+      "artifact_id": "art_sources_meta_ad_library_json",
+      "span": "ad:hv_ad_004 (7d, static_generic)",
+      "actor": "ad_buyer",
+      "cue": "missing_qualifier",
+      "action": "cta=LEARN_MORE; qualifiers=[]; headline=Go Green With Solar Today",
+      "outcome": "short_lived_loser (7d active)",
+      "polarity": "loss"
+    },
+    {
+      "id": "obs_vid_video_hook_script_0_3s_001",
+      "artifact_id": "art_sources_video_hook_script_json",
+      "span": "video:0-3s",
+      "actor": "creative_director",
+      "cue": "hook_qualifier_in_3s",
+      "action": "vo=Homeowner paying $450+ a quarter for electricity? Look at this roof layout. | visual=Close-up of $540 quarterly electricity bill on kitchen bench",
+      "outcome": "attention_retained",
+      "polarity": "win"
+    },
+    {
+      "id": "obs_vid_video_hook_script_3_15s_002",
+      "artifact_id": "art_sources_video_hook_script_json",
+      "span": "video:3-15s",
+      "actor": "creative_director",
+      "cue": "video_cut_3-15s",
+      "action": "vo=Over 1,400+ Hunter homes cut their quarterly bill by 78% with CEC Approved gear. | visual=Time-lapse of 10kW array install and real smart-meter drop",
+      "outcome": "pacing_cut",
+      "polarity": "neutral"
+    },
+    {
+      "id": "obs_vid_video_hook_script_15_45s_003",
+      "artifact_id": "art_sources_video_hook_script_json",
+      "span": "video:15-45s",
+      "actor": "creative_director",
+      "cue": "video_cut_15-45s",
+      "action": "vo=Tap Book Free Roof Audit below for your exact payback sheet. | visual=4-field postcode form and instant roof shading preview",
+      "outcome": "pacing_cut",
+      "polarity": "neutral"
+    }
+  ]
+}

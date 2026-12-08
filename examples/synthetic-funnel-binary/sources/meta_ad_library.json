@@ -1,0 +1,72 @@
+{
+  "advertiser": "Harbourview Solar (Fictional AU Fixture)",
+  "region": "Hunter Valley & Illawarra, NSW",
+  "snapshot_date": "2026-04-01",
+  "ads": [
+    {
+      "id": "hv_ad_001",
+      "status": "active",
+      "start_date": "2025-12-28",
+      "end_date": "2026-04-01",
+      "format": "video_vertical",
+      "cta_type": "BOOK_AUDIT",
+      "headline": "Hunter Homeowners Paying $450+/qtr: Lock In Your 10kW Solar Quote",
+      "hook": "Homeowner with a $450+ power bill? Watch this 45-second roof breakdown.",
+      "primary_text": "Over 1,400+ Hunter homes installed by CEC Approved electricians. Free bill and roof audit for homeowners spending $450+/qtr.",
+      "video_script": {
+        "0-3s": "Homeowner paying $450+ a quarter for electricity? Stop scrolling.",
+        "3-15s": "Here is how a 10kW system with battery readiness cut a Newcastle family bill by 78%.",
+        "15-45s": "Tap Book Audit below for a 4-field roof check with zero pushy sales calls."
+      }
+    },
+    {
+      "id": "hv_ad_002",
+      "status": "active",
+      "start_date": "2026-01-23",
+      "end_date": "2026-04-01",
+      "format": "video_square",
+      "cta_type": "GET_QUOTE",
+      "headline": "Commercial Warehouse Roofs (30kW+): Cut Daytime Power Costs",
+      "hook": "Commercial fleet or warehouse owner with $2k+/mo power bills?",
+      "primary_text": "Built for commercial roof owners running daytime machinery. 10-year workmanship warranty and full payback schedule.",
+      "video_script": {
+        "0-3s": "Commercial warehouse owner spending $2k+ per month on daytime power?",
+        "3-15s": "We sized a 30kW array for a Wollongong joinery with a 2.9-year payback.",
+        "15-45s": "Request your commercial roof yield sheet in under 60 seconds."
+      }
+    },
+    {
+      "id": "hv_ad_003",
+      "status": "active",
+      "start_date": "2026-02-15",
+      "end_date": "2026-04-01",
+      "format": "carousel_proof",
+      "cta_type": "BOOK_AUDIT",
+      "headline": "Before & After Bills: $520/qtr to $48 Credit for Roof Owners",
+      "hook": "Real bill proof for homeowners spending $450+/qtr.",
+      "primary_text": "See 3 real Hunter Valley home installations with 4.9/5 stars from local homeowners."
+    },
+    {
+      "id": "hv_ad_004",
+      "status": "inactive",
+      "start_date": "2026-03-01",
+      "end_date": "2026-03-08",
+      "format": "static_generic",
+      "cta_type": "LEARN_MORE",
+      "headline": "Go Green With Solar Today",
+      "hook": "Solar is great for the planet and your wallet.",
+      "primary_text": "Visit our website to read our blog and learn more about clean energy options."
+    },
+    {
+      "id": "hv_ad_005",
+      "status": "inactive",
+      "start_date": "2026-02-20",
+      "end_date": "2026-03-03",
+      "format": "static_generic",
+      "cta_type": "LEARN_MORE",
+      "headline": "Spring Specials Available Now",
+      "hook": "Check out our latest solar packages.",
+      "primary_text": "Call us or browse our full product catalogue to see what suits your property."
+    }
+  ]
+}

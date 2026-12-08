@@ -1,0 +1,21 @@
+{
+  "video_id": "hv_vid_001",
+  "summary": "45s qualifying video creative for Harbourview Solar residential campaign",
+  "segments": [
+    {
+      "window": "0-3s",
+      "visual": "Close-up of $540 quarterly electricity bill on kitchen bench",
+      "voiceover": "Homeowner paying $450+ a quarter for electricity? Look at this roof layout."
+    },
+    {
+      "window": "3-15s",
+      "visual": "Time-lapse of 10kW array install and real smart-meter drop",
+      "voiceover": "Over 1,400+ Hunter homes cut their quarterly bill by 78% with CEC Approved gear."
+    },
+    {
+      "window": "15-45s",
+      "visual": "4-field postcode form and instant roof shading preview",
+      "voiceover": "Tap Book Free Roof Audit below for your exact payback sheet."
+    }
+  ]
+}
