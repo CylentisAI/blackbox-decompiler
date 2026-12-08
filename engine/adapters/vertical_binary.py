@@ -53,16 +53,20 @@ VERTICAL_TOKENS: frozenset[str] = frozenset(
 )
 
 LEAK_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("missed_calls", re.compile(r"\b(?:no\s+answer|never\s+called\s+back|missed\s+calls?|voicemail|unreachable|phone\s+rings?)\b", re.IGNORECASE)),
-    ("slow_quoting", re.compile(r"\b(?:slow\s+quote|waiting\s+(?:days|weeks)\s+for\s+a?\s*quote|quote\s+delay|never\s+sent\s+quote|quoting\s+took)\b", re.IGNORECASE)),
-    ("scheduling_failure", re.compile(r"\b(?:no[- ]show|late\s+tech|rescheduled\s+twice|double[- ]booked|missed\s+window|dispatch\s+chaos|scheduling)\b", re.IGNORECASE)),
-    ("billing_dispute", re.compile(r"\b(?:wrong\s+invoice|overcharged|billing\s+error|surprise\s+charge|double\s+billed|statement\s+mismatch)\b", re.IGNORECASE)),
-    ("compliance_bottleneck", re.compile(r"\b(?:missing\s+cert|certificate\s+delay|audit\s+fail|whs\s+paperwork|compliance\s+report|logbook\s+missing)\b", re.IGNORECASE)),
+    ("missed_calls", re.compile(r"\b(?:no\s+answer|never\s+called\s+back|missed\s+calls?|voicemail|unreachable|phone\s+rings?|dodged\s+phone\s+calls?)\b", re.IGNORECASE)),
+    ("slow_quoting", re.compile(r"\b(?:slow\s+quote|waiting\s+(?:days|weeks|months)\s+for\s+a?\s*quote|quote\s+delay|never\s+sent\s+quote|quoting\s+took)\b", re.IGNORECASE)),
+    ("scheduling_failure", re.compile(r"\b(?:no[- ]show|late\s+tech|rescheduled\s+twice|double[- ]booked|missed\s+window|dispatch\s+chaos|scheduling|extension\s+of\s+time|eot\s+delay)\b", re.IGNORECASE)),
+    ("billing_dispute", re.compile(r"\b(?:wrong\s+invoice|overcharged|billing\s+error|surprise\s+charge|double\s+billed|statement\s+mismatch|back[- ]?charge|set[- ]?off)\b", re.IGNORECASE)),
+    ("variation_dispute", re.compile(r"\b(?:variation\s+(?:dispute|claim|blowout|order)|verbal\s+(?:approval|yes)|unapproved\s+variation|scope\s+creep|time[- ]bar)\b", re.IGNORECASE)),
+    ("payment_claim_dispute", re.compile(r"\b(?:progress\s+claim|payment\s+(?:claim|schedule)|withheld\s+payment|retention\s+(?:withheld|monies)|adjudication|non[- ]payers?)\b", re.IGNORECASE)),
+    ("defect_ghosting", re.compile(r"\b(?:unresolved\s+defect|defect\s+rectification|rectify\s+defect|ghosted|unanswered\s+emails?)\b", re.IGNORECASE)),
+    ("compliance_bottleneck", re.compile(r"\b(?:missing\s+cert|certificate\s+delay|audit\s+fail|whs\s+paperwork|compliance\s+report|logbook\s+missing|swms|inductions?)\b", re.IGNORECASE)),
     ("manual_rekeying", re.compile(r"\b(?:re[- ]?key|double\s+entry|manual\s+spreadsheet|typed\s+twice|copy[- ]?paste|paper\s+job\s+card)\b", re.IGNORECASE)),
 ]
 
 SOFTWARE_STACK_RE = re.compile(
-    r"\b(Xero|MYOB|Simpro|ServiceM8|Tradify|Procore|Buildxact|Pronto|Cin7|NetSuite|SAP|"
+    r"\b(Xero|MYOB|Simpro|ServiceM8|Tradify|Procore|Jobpac|HammerTech|Payapps|Aconex|Assignar|"
+    r"Buildxact|Pronto|Cin7|NetSuite|SAP|Viewpoint|COINS|Sage|Dynamics\s*365|"
     r"HubSpot|Salesforce|Microsoft\s*365|M365|SharePoint|Google\s+Workspace|AroFlo|Fergus|"
     r"Deputy|Employment\s+Hero|Cliniko|Halaxy|SevenRooms|ImPOS|Lightspeed)\b",
     re.IGNORECASE,
@@ -71,8 +75,11 @@ SOFTWARE_STACK_RE = re.compile(
 SALARY_RE = re.compile(r"\$\s?\d{2,3}(?:,\d{3}|[kK])\b")
 
 REGULATORY_RE = re.compile(
-    r"\b(AS/NZS\s*\d+|ISO\s*\d+|WHS|HACCP|ARCtick|QBCC|Fair\s+Work|TGA|AHPRA|ASIC|"
-    r"mandatory\s+\d+\s*(?:day|hour|month)|statutory|penalty|fine\s+up\s+to\s+\$[\d,]+)\b",
+    r"\b(AS/NZS\s*\d+|AS\s*4000|AS\s*4902|AS\s*4300|ISO\s*\d+|WHS|HACCP|ARCtick|QBCC|"
+    r"SOPA|Security\s+of\s+Payment(?:\s+Act)?|BIF\s+Act|NSW\s+Building\s+Commission|"
+    r"Fair\s+Work|TGA|AHPRA|ASIC|time[- ]bars?|penalty\s+units?|"
+    r"(?:mandatory\s+)?\d+\s*(?:business|calendar)?\s*(?:day|hour|month)s?|"
+    r"statutory|penalty|fine\s+up\s+to\s+\$[\d,]+)\b",
     re.IGNORECASE,
 )
 
