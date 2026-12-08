@@ -22,7 +22,7 @@ Create a normal ICM workspace. In its root, add `workflow-map.json` as a catalog
 - `nodes` contains `in`, `end` and the ordered requisite IDs. Each has `edges` with outcome and target pairs. Run-specific nodes can carry an `answer` and the artifact reviewed for that answer.
 - `records` holds each requisite's `title` and optional `description` of the understanding it establishes. Keep the supporting prompts, actions, examples and sources with the contract. Use the short description as the modal subtext. An optional `markdown` field supplies headings, paragraphs, bullets and bold text in the read-only area underneath. A saved run answer replaces that explanatory note while keeping the title and subtext visible.
 
-For a run, set optional `review` on the catalogue. Choose the interview mode in chat and record it there. `approved` lists the completed stage keys in order. `answers` maps decision IDs to agreed answers, observed check results or recorded inapplicable outcomes. For example, after a successful browser check and an inapplicable send-platform check, the first stage can look like this:
+For a run, set `review` on the catalogue and add the [production verification record](#production-verification). Choose the interview mode in chat and record it there. `approved` lists the completed stage keys in order. `answers` maps decision IDs to agreed answers, observed check results or recorded inapplicable outcomes. For example, after a successful browser check and an inapplicable send-platform check, the first stage can look like this:
 
 ```json
 {
@@ -37,7 +37,7 @@ For a run, set optional `review` on the catalogue. Choose the interview mode in 
 }
 ```
 
-Record each agreed answer against its original requisite ID. Keep previous answers attached to their own run. When the agent has produced the handoff, add an entry to the run catalogue's `outputs` keyed by stage, with its actual relative `href` and display `label`. The link appears when every requisite has a recorded answer or verified completion. Leave pending outputs out of the catalogue. Review and approval remain in chat.
+Record each agreed answer against its original requisite ID. Keep previous answers attached to their own run. When the agent has produced the handoff, add an entry to the run catalogue's `outputs` keyed by stage, with its actual relative `href` and display `label`. The link appears after every requisite has a recorded answer and verified evidence and the stage is approved. Leave pending outputs out of the catalogue. Review and approval remain in chat.
 
 The Markdown above the block is the stage contract. Save agreed answers with the current run. A run-specific contract can be its canonical record. Keep the reusable contract free of answers from individual runs. Keep instructional claims, questions only the absent instructor can answer, and new owner decisions distinguishable.
 
