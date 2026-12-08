@@ -30,12 +30,16 @@ QUALIFIER_RE = re.compile(
 TIMESTAMP_RE = re.compile(r"\b(\d{1,2}\s*[-–]\s*\d{1,2}\s*s|\d{1,2}:\d{2})\b", re.IGNORECASE)
 PROOF_RE = re.compile(
     r"(\d+\+?\s*(?:installs|clients|reviews|projects|homes|businesses)|"
-    r"4\.[5-9]\s*/?\s*5|5\.0\s*stars?|case\s+study|testimonial|cec\s+approved|"
+    r"(?:4\.[5-9]|5\.0)\s*/?\s*5|5\.0\s*stars?|case\s+study|testimonial|cec\s+approved|"
     r"warranty|guarantee|iso\s*\d+)",
     re.IGNORECASE,
 )
 ESCAPE_HATCH_RE = re.compile(
-    r"(blog|careers|about\s+us|privacy|terms|instagram|facebook|linkedin|youtube|faq|news)",
+    r"(blog|careers|about\s+us|instagram|facebook|linkedin|youtube|faq|news)",
+    re.IGNORECASE,
+)
+BOOKING_SCRIPT_RE = re.compile(
+    r"https?://(?:[\w.-]+\.)?(?:calendly\.com|cal\.com|tidycal\.com|meetings\.hubspot\.com)/[^\s\"'<>]+",
     re.IGNORECASE,
 )
 
@@ -276,7 +280,7 @@ class FunnelBinaryAdapter(BinaryAdapter):
 
         ranked.sort(key=lambda item: (-item["active_days"], item["ad_id"]))
         winners = [a for a in ranked if a["active_days"] >= 30]
-        losers = [a for a in ranked if a["active_days"] <= 14]
+        losers = [a for a in ranked if a["status"].lower() != "active" and a["active_days"] <= 14]
 
         artifact = self.build_artifact(
             adapter=self.name,
@@ -312,13 +316,16 @@ class FunnelBinaryAdapter(BinaryAdapter):
             has_hook_buckets = bool(ad["video_timestamps"])
             if days >= 30:
                 polarity = "win"
-                outcome = f"long_running_winner ({days}d active)"
-            elif days <= 14:
+                outcome = f"long_running_winner ({days}d {ad['status']})"
+            elif ad["status"].lower() != "active" and days <= 14:
                 polarity = "loss"
-                outcome = f"short_lived_loser ({days}d active)"
+                outcome = f"short_lived_loser ({days}d inactive)"
+            elif days <= 14:
+                polarity = "neutral"
+                outcome = f"newly_launched_active ({days}d active)"
             else:
                 polarity = "neutral"
-                outcome = f"mid_longevity ({days}d active)"
+                outcome = f"mid_longevity ({days}d {ad['status']})"
 
             cue_parts = []
             if has_qualifier:
@@ -356,6 +363,8 @@ class FunnelBinaryAdapter(BinaryAdapter):
         proof_hits = sorted({m.group(0).strip() for m in PROOF_RE.finditer(full_text)})
         qualifier_hits = sorted({m.group(0).strip() for m in QUALIFIER_RE.finditer(full_text)})
         unique_ctas = sorted({c for c in parser.cta_labels if c})
+        js_booking_urls = sorted({m.group(0) for m in BOOKING_SCRIPT_RE.finditer(html)})
+        calendar_embed_count = max(parser.calendar_embeds, len(js_booking_urls))
 
         signals = {
             "title": title_text,
@@ -364,7 +373,8 @@ class FunnelBinaryAdapter(BinaryAdapter):
             "total_link_count": len(parser.all_links),
             "form_count": parser.form_count,
             "input_field_count": parser.input_count,
-            "calendar_embed_count": parser.calendar_embeds,
+            "calendar_embed_count": calendar_embed_count,
+            "booking_urls": js_booking_urls,
             "competing_cta_count": len(unique_ctas),
             "cta_labels": unique_ctas,
             "proof_markers": proof_hits,
@@ -400,7 +410,7 @@ class FunnelBinaryAdapter(BinaryAdapter):
             )
         )
         # Form / calendar friction observation
-        low_friction = (parser.form_count > 0 or parser.calendar_embeds > 0) and parser.input_count <= 5
+        low_friction = (parser.form_count > 0 or calendar_embed_count > 0) and parser.input_count <= 5
         observations.append(
             Observation(
                 id=stable_id("obs_lp", f"{path.stem}_form", 2),
@@ -408,7 +418,7 @@ class FunnelBinaryAdapter(BinaryAdapter):
                 span="dom:form/calendar",
                 actor="funnel_architect",
                 cue="low_friction_capture" if low_friction else "high_friction_form",
-                action=f"forms={parser.form_count}, inputs={parser.input_count}, calendars={parser.calendar_embeds}",
+                action=f"forms={parser.form_count}, inputs={parser.input_count}, calendars={calendar_embed_count}",
                 outcome="qualified_lead_capture" if low_friction else "form_abandonment_risk",
                 polarity="win" if low_friction else "loss",
             )
