@@ -1,0 +1,70 @@
+{
+  "manifest_version": 3,
+  "name": "Skool transcript",
+  "version": "2.7.2",
+  "description": "Save a complete Skool lesson: original transcript source, verbatim description, images and attached resources.",
+  "minimum_chrome_version": "116",
+  "action": {
+    "default_title": "Skool downloads",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/sk-16.png",
+      "32": "icons/sk-32.png",
+      "48": "icons/sk-48.png",
+      "128": "icons/sk-128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "downloads",
+    "activeTab",
+    "storage",
+    "unlimitedStorage",
+    "scripting",
+    "webNavigation"
+  ],
+  "optional_host_permissions": ["https://*/*"],
+  "host_permissions": [
+    "https://skool.com/*",
+    "https://*.skool.com/*"
+  ],
+  "icons": {
+    "16": "icons/sk-16.png",
+    "32": "icons/sk-32.png",
+    "48": "icons/sk-48.png",
+    "128": "icons/sk-128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.skool.com/*",
+        "https://skool.com/*"
+      ],
+      "js": [
+        "inventory.js",
+        "assets.js",
+        "captions.js",
+        "extract.js",
+        "package.js",
+        "archive.js",
+        "markdown.js",
+        "save-package.js",
+        "workspace.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/watch*",
+        "https://www.loom.com/share/*"
+      ],
+      "js": [
+        "captions.js",
+        "provider-view.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

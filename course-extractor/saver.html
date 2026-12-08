@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Choose a save folder</title>
+    <style>
+      body {
+        margin: 0;
+        color: #1c1c1c;
+        font: 14px/1.4 system-ui, sans-serif;
+      }
+
+      main {
+        padding: 16px;
+      }
+
+      button {
+        margin-top: 12px;
+        padding: 8px 12px;
+        border: 0;
+        border-radius: 6px;
+        background: #c53929;
+        color: #fff;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p id="status">Choose where lesson files should go.</p>
+      <button id="choose" type="button">Choose folder and save</button>
+    </main>
+    <script src="folder-store.js"></script>
+    <script src="save-package.js"></script>
+    <script src="saver.js"></script>
+  </body>
+</html>

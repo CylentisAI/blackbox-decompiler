@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Skool downloads</title>
+<style>
+*{box-sizing:border-box}body{width:350px;margin:0;padding:20px;color:#202838;font:14px/1.45 system-ui}h1{font-size:21px;margin:0 0 18px}h1 img{vertical-align:middle;margin-right:8px}label{display:block;font-weight:600;margin:12px 0 5px}select,input,button{font:inherit;width:100%;border-radius:8px;padding:9px;border:1px solid #bbc4d1}button{margin:12px 0 0;background:#204f93;color:white;border:0;cursor:pointer}button:disabled{opacity:.5}details{margin-top:12px}summary{cursor:pointer}#jobs button{text-align:left;color:#193859;background:#edf2f8}#status:empty{display:none}p{margin:8px 0}
+</style>
+<h1><img src="icons/sk-32.png" width="28" alt="">Skool downloads</h1>
+<section id="site-access" hidden><details><summary id="site-count"></summary><div id="site-list"></div></details><button id="allow-sites">Allow listed sites</button><p id="permission-status" role="status"></p></section>
+<section id="jobs"></section><div id="found" hidden><label for="courses">Download from</label><select id="courses"></select></div>
+<details id="manual"><summary>Use a classroom, course or lesson link</summary><label for="link">Skool link</label><input id="link" type="url" placeholder="https://www.skool.com/…"></details>
+<button id="open" disabled>Prepare download</button><section id="browse"></section><p id="status" role="status"></p>
+<section id="screenshots" hidden><label for="picture">Visible lesson image</label><select id="picture"></select><button id="snap">Save image screenshot</button></section>
+<section id="prompt"><button id="copy-prompt" type="button">Copy prompt</button><p id="prompt-status" role="status" hidden></p></section>
+<script src="image-crop.js"></script><script src="inventory.js"></script><script src="popup.js"></script>
