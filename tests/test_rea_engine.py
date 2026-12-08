@@ -21,8 +21,11 @@ from engine.falsifier import falsify_graph, prune_killed_slop
 from engine.optimizer import DSPyGEPABackend, ParetoTraceOptimizer, compute_pareto_frontier
 from engine.replay import evaluate_graph, evaluate_predicate, load_replay_cases, run_replay
 from engine.schema import (
+    CertificateReport,
     DecisionGraph,
     DecisionNode,
+    FalsificationReport,
+    FalsificationVerdict,
     Observation,
     ParetoCandidate,
     RulePredicate,
@@ -614,6 +617,440 @@ class FalsifierTests(unittest.TestCase):
             },
         )
         self.assertEqual(clean_res["decision"], "APPROVE")
+
+    def test_gate5_blocks_cross_domain_causal_leap_and_abstains_in_replay(self) -> None:
+        """Rule 5A: Outreach pitch claim citing only vertical tender/review wins + 0/10 loss -> ABSTAIN_CAUSAL_LEAP."""
+        graph = DecisionGraph(
+            case_id="synthetic-causal-leap-outreach",
+            domain="vertical_decompilation",
+            nodes=[
+                DecisionNode(
+                    id="node_outreach_pitch_leap",
+                    stage="03-wedge-discipline",
+                    title="Statutory Workflow Outreach Anchor (No Generic Starter Kit)",
+                    question="Does cold outreach anchor on statutory claim clocks instead of generic AI starter kits?",
+                    cues=["statutory_outreach_wedge"],
+                    predicates=[
+                        RulePredicate(field="uses_generic_ai_kit_pitch", op="eq", value=False),
+                        RulePredicate(field="anchored_to_statutory_workflow", op="eq", value=True),
+                    ],
+                    on_pass="APPROVE",
+                    on_fail="REJECT",
+                    on_abstain="ESCALATE_OWNER",
+                    evidence_ids=["obs_tnd_w1", "obs_rev_w1", "obs_out_l1"],
+                    obligation=(
+                        "Block generic Day-1 starter kit pitches that got 0/10 replies in cold outreach; "
+                        "require outreach to anchor on statutory compliance deadlines."
+                    ),
+                    counterexample_check=(
+                        "Reject any cold outreach email leading with a generic AI starter kit pitch (0/10 replies)."
+                    ),
+                    confounder_check="Separates offer framing from sender domain deliverability.",
+                )
+            ],
+            artifacts=[
+                SourceArtifact(
+                    id="art_tenders",
+                    adapter="vertical_binary",
+                    path="sources/tenders_exhaust.csv",
+                    sha256="aaa111",
+                    kind="vertical_tender_exhaust",
+                    excerpt="Tenders (5): median=$450,000",
+                ),
+                SourceArtifact(
+                    id="art_reviews",
+                    adapter="vertical_binary",
+                    path="sources/reviews_exhaust.json",
+                    sha256="bbb222",
+                    kind="vertical_review_exhaust",
+                    excerpt="Reviews (6): 4 bleed leaks vs 2 wins",
+                ),
+                SourceArtifact(
+                    id="art_outreach_loss",
+                    adapter="ops_binary",
+                    path="sources/outreach_log.csv",
+                    sha256="ccc333",
+                    kind="tabular_ledger",
+                    metadata={"columns": ["send_id", "pitch_variant", "reply_status"]},
+                    excerpt="Outreach send log: 10 generic cold emails, 0 positive replies",
+                ),
+            ],
+            observations=[
+                Observation(
+                    id="obs_tnd_w1",
+                    artifact_id="art_tenders",
+                    span="tender:1 (Public Infrastructure Agency)",
+                    actor="procurement_market",
+                    cue="high_value_tender_seam",
+                    action="category=civil_works; value_aud=450000; margin_pct=24.0; status=awarded",
+                    outcome="defensible_award",
+                    polarity="win",
+                ),
+                Observation(
+                    id="obs_rev_w1",
+                    artifact_id="art_reviews",
+                    span="review:1 (5.0*, Synthetic Builder Co)",
+                    actor="end_customer",
+                    cue="fast_reliable_execution",
+                    action="Clean monthly supplier statements and accurate progress claims.",
+                    outcome="retained_customer (5.0 stars)",
+                    polarity="win",
+                ),
+                Observation(
+                    id="obs_out_l1",
+                    artifact_id="art_outreach_loss",
+                    span="row:1 (send_001)",
+                    actor="outbound_rep",
+                    cue="generic_kit_cold_send",
+                    action="pitch_variant=generic_starter_kit; replies=0/10",
+                    outcome="NO_REPLY",
+                    polarity="loss",
+                ),
+            ],
+        )
+
+        rep = falsify_graph(graph)
+        self.assertEqual(rep.causal_leap_count, 1)
+        self.assertEqual(rep.survived_count, 0)
+        self.assertEqual(rep.killed_slop_count, 0)
+        self.assertFalse(rep.gate_passed)
+
+        verdict = rep.by_node_id()["node_outreach_pitch_leap"]
+        self.assertEqual(verdict.status, "ABSTAIN_CAUSAL_LEAP")
+        self.assertEqual(verdict.causal_bridge_status, "CAUSAL_LEAP")
+        self.assertEqual(verdict.claimed_domain, "outreach_conversion")
+        self.assertEqual(verdict.observed_win_domains, ["vertical_economics"])
+        self.assertIn("cross_domain_causal_leap", verdict.slop_flags)
+        self.assertTrue(
+            any("outreach_conversion" in r and "vertical_economics" in r for r in verdict.reasons)
+        )
+
+        # Replay with enforce_falsification=True MUST abstain / ESCALATE_OWNER
+        eval_res = evaluate_graph(
+            graph,
+            {"uses_generic_ai_kit_pitch": False, "anchored_to_statutory_workflow": True},
+            falsification_report=rep,
+            enforce_falsification=True,
+        )
+        self.assertEqual(eval_res["decision"], "ESCALATE_OWNER")
+        self.assertTrue(eval_res["abstained"])
+        self.assertIn("ABSTAIN_CAUSAL_LEAP", eval_res["node_traces"][0]["reason"])
+
+    def test_gate5_blocks_unobserved_speculative_after_md_hypothesis(self) -> None:
+        """Rule 5B: Speculative before.md/after.md (`tacit_text_revision` + 'reframes'/'expected to') -> UNOBSERVED_HYPOTHESIS."""
+        graph = DecisionGraph(
+            case_id="synthetic-speculative-after-md",
+            domain="vertical_decompilation",
+            nodes=[
+                DecisionNode(
+                    id="node_speculative_pitch_rewrite",
+                    stage="02-outreach-rewrite",
+                    title="Rewritten Statutory Cold Email Hook",
+                    question="Does the rewritten cold email hook replace generic starter kits with statutory audit clocks?",
+                    cues=["tacit_text_revision"],
+                    predicates=[
+                        RulePredicate(field="uses_statutory_hook", op="eq", value=True),
+                    ],
+                    on_pass="APPROVE",
+                    on_fail="REJECT",
+                    on_abstain="ESCALATE_OWNER",
+                    evidence_ids=["obs_diff_after_001", "obs_diff_after_002"],
+                    obligation=(
+                        "Use the rewritten statutory compliance cold email hook instead of generic starter kit outreach."
+                    ),
+                    counterexample_check=(
+                        "Reject generic cold email templates that recorded 0/10 replies in prior outreach tests."
+                    ),
+                    confounder_check="Controls for identical prospect list and M365 stack.",
+                )
+            ],
+            artifacts=[
+                SourceArtifact(
+                    id="art_before_md",
+                    adapter="ops_binary",
+                    path="sources/before.md",
+                    sha256="ddd444",
+                    kind="before_snapshot",
+                    metadata={"paired_with": "after.md"},
+                    excerpt="# Before: Generic Cold Outreach (0/10 replies)",
+                    extracted_signals={"diff_count": 2, "is_structured_diff": False},
+                ),
+                SourceArtifact(
+                    id="art_after_md",
+                    adapter="ops_binary",
+                    path="sources/after.md",
+                    sha256="eee555",
+                    kind="after_revision",
+                    metadata={"paired_with": "before.md"},
+                    excerpt="# After: Proposed Statutory Wedge — Reframes outreach and is expected to convert.",
+                    extracted_signals={
+                        "is_structured_diff": False,
+                        "structural_diffs": [
+                            {"diff_line": "-# Before: Generic Cold Outreach (0/10 replies)"},
+                            {
+                                "diff_line": "+- Outcome: Reframes our offer as statutory margin insurance; proposed pitch should convert."
+                            },
+                        ],
+                    },
+                ),
+            ],
+            observations=[
+                Observation(
+                    id="obs_diff_after_001",
+                    artifact_id="art_after_md",
+                    span="diff:before.md->after.md#1",
+                    actor="human_reviewer",
+                    cue="tacit_text_revision",
+                    action="-# Before: Generic Cold Outreach (0/10 replies)",
+                    outcome="human_correction",
+                    polarity="revision",
+                ),
+                Observation(
+                    id="obs_diff_after_002",
+                    artifact_id="art_after_md",
+                    span="diff:before.md->after.md#2",
+                    actor="human_reviewer",
+                    cue="tacit_text_revision",
+                    action="+- Outcome: Reframes our offer as statutory margin insurance; proposed pitch should convert.",
+                    outcome="human_correction",
+                    polarity="revision",
+                ),
+            ],
+        )
+
+        rep = falsify_graph(graph)
+        self.assertEqual(rep.causal_leap_count, 1)
+        self.assertEqual(rep.survived_count, 0)
+        self.assertFalse(rep.gate_passed)
+
+        verdict = rep.by_node_id()["node_speculative_pitch_rewrite"]
+        self.assertEqual(verdict.status, "ABSTAIN_CAUSAL_LEAP")
+        self.assertEqual(verdict.causal_bridge_status, "UNOBSERVED_HYPOTHESIS")
+        self.assertEqual(verdict.claimed_domain, "outreach_conversion")
+        self.assertEqual(verdict.observed_win_domains, [])
+        self.assertIn("unobserved_speculative_hypothesis", verdict.slop_flags)
+        self.assertIn("unverified_text_revision_diff", verdict.slop_flags)
+        self.assertIn("speculative_reframes", verdict.slop_flags)
+
+        eval_res = evaluate_graph(
+            graph,
+            {"uses_statutory_hook": True},
+            falsification_report=rep,
+            enforce_falsification=True,
+        )
+        self.assertEqual(eval_res["decision"], "ESCALATE_OWNER")
+        self.assertTrue(eval_res["abstained"])
+
+    def test_gate5_allows_legitimate_same_channel_observed_outreach_win(self) -> None:
+        """Observed same-channel outreach win + loss in outreach ledger MUST survive Gate 5."""
+        graph = DecisionGraph(
+            case_id="synthetic-verified-outreach",
+            domain="outreach_conversion",
+            nodes=[
+                DecisionNode(
+                    id="node_verified_outreach_wedge",
+                    stage="01-outreach",
+                    title="Verified Statutory Outreach Anchor",
+                    question="Does the cold email pitch anchor on a live statutory compliance clock instead of a generic kit?",
+                    cues=["outreach_statutory_reply"],
+                    predicates=[
+                        RulePredicate(field="uses_generic_ai_kit_pitch", op="eq", value=False),
+                        RulePredicate(field="anchored_to_statutory_workflow", op="eq", value=True),
+                    ],
+                    on_pass="APPROVE",
+                    on_fail="REJECT",
+                    on_abstain="ESCALATE_OWNER",
+                    evidence_ids=["obs_out_w1", "obs_out_l1"],
+                    obligation=(
+                        "Require cold outreach emails to anchor on statutory deadlines (3/10 positive replies and 2 booked calls vs 0/10 for generic kits)."
+                    ),
+                    counterexample_check=(
+                        "Reject generic AI starter-kit cold emails that recorded 0/10 replies in the same outreach cohort."
+                    ),
+                    confounder_check="Controlled on identical sender domain and 25-250 staff target cohort.",
+                )
+            ],
+            artifacts=[
+                SourceArtifact(
+                    id="art_outreach_ledger",
+                    adapter="ops_binary",
+                    path="sources/outreach_campaign_ledger.csv",
+                    sha256="fff666",
+                    kind="tabular_ledger",
+                    metadata={"columns": ["send_id", "pitch_variant", "reply_status", "outcome"]},
+                    excerpt="Outreach campaign ledger: 20 sends, 3 positive replies / booked calls on statutory wedge vs 0/10 on generic kit.",
+                )
+            ],
+            observations=[
+                Observation(
+                    id="obs_out_w1",
+                    artifact_id="art_outreach_ledger",
+                    span="row:1 (send_101)",
+                    actor="prospect_md",
+                    cue="outreach_positive_reply",
+                    action="pitch_variant=statutory_clock_wedge; reply_status=positive_reply",
+                    outcome="BOOKED_CALL",
+                    polarity="win",
+                ),
+                Observation(
+                    id="obs_out_l1",
+                    artifact_id="art_outreach_ledger",
+                    span="row:2 (send_002)",
+                    actor="prospect_md",
+                    cue="outreach_generic_no_reply",
+                    action="pitch_variant=generic_starter_kit; reply_status=no_reply",
+                    outcome="NO_REPLY",
+                    polarity="loss",
+                ),
+            ],
+        )
+
+        rep = falsify_graph(graph)
+        self.assertEqual(rep.survived_count, 1)
+        self.assertEqual(rep.causal_leap_count, 0)
+        self.assertEqual(rep.killed_slop_count, 0)
+        self.assertTrue(rep.gate_passed)
+
+        verdict = rep.by_node_id()["node_verified_outreach_wedge"]
+        self.assertEqual(verdict.status, "SURVIVED")
+        self.assertEqual(verdict.causal_bridge_status, "VERIFIED")
+        self.assertEqual(verdict.claimed_domain, "outreach_conversion")
+        self.assertEqual(verdict.observed_win_domains, ["outreach_conversion"])
+
+        eval_res = evaluate_graph(
+            graph,
+            {"uses_generic_ai_kit_pitch": False, "anchored_to_statutory_workflow": True},
+            falsification_report=rep,
+            enforce_falsification=True,
+        )
+        self.assertEqual(eval_res["decision"], "APPROVE")
+        self.assertFalse(eval_res["abstained"])
+
+    def test_gate5_surfaces_causal_leap_across_schema_cli_canvas_skill_and_evaluator(self) -> None:
+        """Schema roundtrip, CLI --no-write, Canvas, Skill, and compiled evaluator all expose ABSTAIN_CAUSAL_LEAP."""
+        # Schema validation & backwards-compatible roundtrip
+        node = DecisionNode(
+            id="n1",
+            stage="01",
+            title="Test Node",
+            question="Q?",
+            mechanism_domain="outreach_conversion",
+        )
+        self.assertEqual(DecisionNode.from_dict(node.to_dict()).mechanism_domain, "outreach_conversion")
+        self.assertEqual(
+            DecisionNode.from_dict({"id": "legacy", "title": "Legacy"}).mechanism_domain, ""
+        )
+
+        with self.assertRaises(ValueError):
+            FalsificationVerdict(
+                node_id="bad",
+                title="Bad",
+                status="ABSTAIN_CAUSAL_LEAP",
+                causal_bridge_status="INVALID_BRIDGE",  # type: ignore[arg-type]
+            )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            case_dir = Path(tmp) / "leap_case"
+            sources = case_dir / "sources"
+            sources.mkdir(parents=True)
+            tender_file = sources / "tenders_sample.csv"
+            tender_file.write_text(
+                "buyer,category,value_aud,margin_pct,status\n"
+                "Public Agency,civil,500000,25,awarded\n"
+                "Commodity Bid,fitout,90000,11,lost\n",
+                encoding="utf-8",
+            )
+            artifacts, observations = decompile_directory(case_dir, adapters=["vertical_binary"])
+            win_obs = next(o for o in observations if o.polarity == "win")
+            loss_obs = next(o for o in observations if o.polarity == "loss")
+
+            graph = DecisionGraph(
+                case_id="leap-surface-check",
+                domain="vertical_decompilation",
+                adapters_used=["vertical_binary"],
+                nodes=[
+                    DecisionNode(
+                        id="node_leap_pitch",
+                        stage="01-pitch",
+                        title="Cold Email Pitch Gate",
+                        question="Does outreach avoid generic AI starter kit pitches?",
+                        cues=["outreach_pitch"],
+                        predicates=[RulePredicate(field="uses_generic_pitch", op="eq", value=False)],
+                        on_pass="APPROVE",
+                        on_fail="REJECT",
+                        on_abstain="ESCALATE_OWNER",
+                        evidence_ids=[win_obs.id, loss_obs.id],
+                        obligation="Block generic starter kit pitches in cold email outreach that received 0/10 replies.",
+                        counterexample_check="Reject any cold email campaign using generic starter kits with 0/10 replies.",
+                        confounder_check="Separates pitch copy from domain warmup.",
+                    )
+                ],
+                artifacts=artifacts,
+                observations=observations,
+            )
+            graph.save(case_dir / "decision_graph.json")
+
+            # CLI `falsify --no-write` must detect causal leap, exit 1, and NOT create out/
+            proc = subprocess.run(
+                [sys.executable, "-m", "engine", "falsify", str(case_dir), "--no-write"],
+                cwd=str(REPO_ROOT),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 1)
+            cli_out = json.loads(proc.stdout)
+            self.assertEqual(cli_out["abstain_causal_leap"], 1)
+            self.assertIsNone(cli_out["report_path"])
+            self.assertFalse((case_dir / "out" / "falsification_report.json").exists())
+
+            # Compile and verify Canvas, Skill, and Evaluator surfaces
+            xref = build_xref(graph)
+            certs = verify_graph(graph, case_dir, xref_report=xref)
+            fals = falsify_graph(graph)
+            rep_roundtrip = FalsificationReport.from_dict(fals.to_dict())
+            self.assertEqual(rep_roundtrip.causal_leap_count, 1)
+
+            compiled_dir = case_dir / "compiled"
+            compile_graph(
+                graph,
+                certs,
+                None,
+                xref,
+                compiled_dir,
+                falsification_report=fals,
+            )
+
+            canvas_html = (compiled_dir / "rea-canvas.html").read_text(encoding="utf-8")
+            self.assertIn("ABSTAIN_CAUSAL_LEAP", canvas_html)
+            self.assertIn("CAUSAL_LEAP", canvas_html)
+            self.assertIn("causal-leap", canvas_html)
+
+            skill_md = (compiled_dir / "skill" / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("ABSTAIN_CAUSAL_LEAP", skill_md)
+            self.assertIn("causal_bridge", skill_md)
+            self.assertIn("Owner-Approval & Abstention Gates", skill_md)
+
+            eval_py = compiled_dir / "evaluator.py"
+            eval_check = subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    (
+                        "import json, sys; sys.path.insert(0, sys.argv[1]); "
+                        "import evaluator; "
+                        "print(json.dumps(evaluator.evaluate({'uses_generic_pitch': False}, enforce_falsification=True)))"
+                    ),
+                    str(compiled_dir),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(eval_check.returncode, 0, eval_check.stderr)
+            eval_out = json.loads(eval_check.stdout)
+            self.assertEqual(eval_out["decision"], "ESCALATE_OWNER")
+            self.assertTrue(eval_out["abstained"])
 
     def test_root_skill_frontmatter_declares_blackbox_decompiler(self) -> None:
         skill_path = REPO_ROOT / "SKILL.md"

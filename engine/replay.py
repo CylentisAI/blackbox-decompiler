@@ -202,7 +202,7 @@ def evaluate_graph(
                 continue
             break
 
-        # 1b. Reviewer-2 Falsification guard: block KILLED_SLOP / ABSTAIN_NO_CONTRAST nodes
+        # 1b. Reviewer-2 Falsification guard: block KILLED_SLOP / ABSTAIN_NO_CONTRAST / ABSTAIN_CAUSAL_LEAP nodes
         verdict = fals_map.get(node.id)
         if enforce_falsification and verdict is not None and verdict.status != "SURVIVED":
             node_outcomes[node.id] = "ABSTAIN"
@@ -214,7 +214,11 @@ def evaluate_graph(
                     "node_id": node.id,
                     "title": node.title,
                     "status": "ABSTAIN",
-                    "reason": f"Reviewer-2 falsifier blocked node ({verdict.status}): {', '.join(verdict.slop_flags)}",
+                    "reason": (
+                        f"Reviewer-2 falsifier blocked node ({verdict.status}, "
+                        f"causal_bridge={verdict.causal_bridge_status}): "
+                        f"{', '.join(verdict.slop_flags)}"
+                    ),
                     "predicates": [],
                     "routed_to": final_decision,
                 }

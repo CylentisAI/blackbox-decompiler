@@ -137,9 +137,13 @@ def cmd_verify(
 def cmd_falsify(
     case_dir: Path,
     graph: DecisionGraph | None = None,
-) -> tuple[FalsificationReport, Path]:
+    *,
+    write_report: bool = True,
+) -> tuple[FalsificationReport, Path | None]:
     g = graph or _load_or_build_graph(case_dir)
     report = falsify_graph(g)
+    if not write_report:
+        return report, None
     out_path = save_falsification_report(report, _out_dir(case_dir) / "falsification_report.json")
     return report, out_path
 
@@ -346,6 +350,7 @@ def run_all(
             "survived": fals_report.survived_count,
             "killed_slop": fals_report.killed_slop_count,
             "abstain_no_contrast": fals_report.abstain_count,
+            "abstain_causal_leap": fals_report.causal_leap_count,
             "slop_kill_rate": fals_report.slop_kill_rate,
             "pruned_for_compile": bool(prune_slop and fals_report.killed_slop_count > 0),
             "gate_passed": fals_report.gate_passed,
@@ -400,7 +405,8 @@ def _print_summary_table(summary: dict[str, Any]) -> None:
         pruned_txt = " [slop pruned]" if fl.get("pruned_for_compile") else ""
         print(
             f"  Falsifier    : {fl['survived']} SURVIVED | {fl['killed_slop']} KILLED_SLOP | "
-            f"{fl['abstain_no_contrast']} NO_CONTRAST{pruned_txt}"
+            f"{fl['abstain_no_contrast']} NO_CONTRAST | "
+            f"{fl.get('abstain_causal_leap', 0)} CAUSAL_LEAP{pruned_txt}"
         )
     if summary.get("replay"):
         rp = summary["replay"]
@@ -441,8 +447,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_verify.add_argument("case_dir", type=Path)
     p_verify.add_argument("--json", action="store_true", dest="as_json")
 
-    p_falsify = sub.add_parser("falsify", help="Run Reviewer-2 Adversarial Falsifier (Slop Killer).")
+    p_falsify = sub.add_parser("falsify", help="Run Reviewer-2 Adversarial Falsifier (Slop Killer & Gate 5 Causal-Bridge Audit).")
     p_falsify.add_argument("case_dir", type=Path)
+    p_falsify.add_argument("--no-write", action="store_true", help="Run read-only diagnostic without writing out/falsification_report.json.")
     p_falsify.add_argument("--json", action="store_true", dest="as_json")
 
     p_replay = sub.add_parser("replay", help="Run blind shadow replay and generate actionable traces.")
@@ -510,15 +517,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if rep.gate_passed else 1
 
     if args.command == "falsify":
-        rep, path = cmd_falsify(case_dir)
+        rep, path = cmd_falsify(case_dir, write_report=not args.no_write)
         out = rep.to_dict() if args.as_json else {
             "case_id": rep.case_id,
             "survived": rep.survived_count,
             "killed_slop": rep.killed_slop_count,
             "abstain_no_contrast": rep.abstain_count,
+            "abstain_causal_leap": rep.causal_leap_count,
             "slop_kill_rate": rep.slop_kill_rate,
             "gate_passed": rep.gate_passed,
-            "report_path": str(path),
+            "report_path": str(path) if path is not None else None,
         }
         print(json.dumps(out, indent=2))
         return 0 if rep.gate_passed else 1

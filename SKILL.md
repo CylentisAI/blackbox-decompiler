@@ -18,7 +18,7 @@ Decompile opaque worlds into formally verified, executable instruments rather th
 
 1. **Hunt Exhaust, Not Brochures (`ingest`):** Capture raw artifacts where reality leaks and hash every file on disk (SHA-256).
 2. **Force Differential Contrast (`xref` + `verify`):** Link cues to win-vs-loss, before-vs-after, or with-vs-without ablation deltas. Unresolved contradictions automatically downgrade certificates to `ABSTAIN`.
-3. **Reviewer-2 Adversarial Falsifier (`falsify`):** Kill tourist/brochure platitudes, vacuous counterexamples, and cosmetic math-theatre claims (`KILLED_SLOP`), and downgrade zero-contrast cheerleading (`ABSTAIN_NO_CONTRAST`). Every rejected claim stays permanently visible in the **Slop-Kill Ledger**.
+3. **Reviewer-2 Adversarial Falsifier (`falsify`):** Kill tourist/brochure platitudes, vacuous counterexamples, and cosmetic math-theatre claims (`KILLED_SLOP`), downgrade zero-contrast cheerleading (`ABSTAIN_NO_CONTRAST`), and enforce **Gate 5 (Causal-Bridge & Observed-Outcome Guard)** (`ABSTAIN_CAUSAL_LEAP`) — blocking cross-domain causal leaps (`CAUSAL_LEAP`, e.g., claiming an outreach pitch converts using only vertical tender/review wins) and unobserved speculative `before`/`after` prose hypotheses (`UNOBSERVED_HYPOTHESIS`). Every rejected or abstained claim stays permanently visible in the **Slop-Kill Ledger**.
 4. **Feynman Executable Compile (`replay` → `optimize` → `compile`):** Prove understanding by compiling surviving `PROVEN` invariants into a runnable zero-dependency `evaluator.py`, locked regression suite, portable `SKILL.md`, and dark-mode interactive `rea-canvas.html`.
 
 ```sh
@@ -30,7 +30,7 @@ Or invoke stages independently:
 - `python -m engine ingest <case_dir>` — Run pluggable binary decompilers (`funnel_binary`, `ops_binary`, `course_binary`, `vertical_binary`, `paper_binary`).
 - `python -m engine xref <case_dir>` — Build cross-reference index (`out/xref_report.json`) and surface actor/rule contradictions and orphan decisions.
 - `python -m engine verify <case_dir>` — Audit live SHA-256 hashes, obligations, and counterexample checks (`out/certificates.json`).
-- `python -m engine falsify <case_dir>` — Run Reviewer-2 Slop Killer (`out/falsification_report.json`) and populate the Slop-Kill Ledger.
+- `python -m engine falsify <case_dir>` — Run Reviewer-2 Slop Killer & Gate 5 Causal-Bridge Audit (`out/falsification_report.json`; pass `--no-write` for read-only diagnostics) and populate the Slop-Kill Ledger.
 - `python -m engine replay <case_dir>` — Execute blind historical shadow replay (`out/replay_report.json`) with structured `actionable_trace` diagnostics.
 - `python -m engine optimize <case_dir>` — Run deterministic Pareto trace optimizer (`out/pareto_report.json`; optional `DSPyGEPABackend` when `dspy` is installed).
 - `python -m engine compile <case_dir>` — Emit `compiled/evaluator.py`, `compiled/test_replay_regression.py`, `compiled/skill/SKILL.md` + `decision_contract.json`, and `compiled/rea-canvas.html`.

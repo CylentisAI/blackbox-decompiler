@@ -60,16 +60,22 @@ class SkillEmitter(CompilerEmitter):
         contract_path = skill_dir / "decision_contract.json"
 
         cert_by_node = cert_report.by_node_id()
+        fals_by_node = falsification_report.by_node_id() if falsification_report else {}
         skill_name = _slugify(graph.case_id)
 
         proven_nodes = [
-            n for n in graph.nodes if cert_by_node.get(n.id) and cert_by_node[n.id].status == "PROVEN"
+            n
+            for n in graph.nodes
+            if cert_by_node.get(n.id)
+            and cert_by_node[n.id].status == "PROVEN"
+            and (not fals_by_node.get(n.id) or fals_by_node[n.id].status == "SURVIVED")
         ]
         gated_nodes = [
             n
             for n in graph.nodes
             if n.owner_required
             or (cert_by_node.get(n.id) and cert_by_node[n.id].status != "PROVEN")
+            or (fals_by_node.get(n.id) and fals_by_node[n.id].status != "SURVIVED")
         ]
 
         lines: list[str] = [
@@ -99,7 +105,8 @@ class SkillEmitter(CompilerEmitter):
             lines.append(
                 f"- **Reviewer-2 Slop Filter:** `{falsification_report.survived_count}` SURVIVED · "
                 f"`{falsification_report.killed_slop_count}` KILLED_SLOP · "
-                f"`{falsification_report.abstain_count}` ABSTAIN_NO_CONTRAST"
+                f"`{falsification_report.abstain_count}` ABSTAIN_NO_CONTRAST · "
+                f"`{falsification_report.causal_leap_count}` ABSTAIN_CAUSAL_LEAP"
             )
 
         lines.extend(
@@ -137,10 +144,16 @@ class SkillEmitter(CompilerEmitter):
         if gated_nodes:
             for node in gated_nodes:
                 cert = cert_by_node.get(node.id)
+                verdict = fals_by_node.get(node.id)
                 status = cert.status if cert else "UNPROVEN"
-                why = "; ".join(cert.reasons) if cert else "Unverified"
+                reasons_parts: list[str] = list(cert.reasons) if cert else ["Unverified"]
+                fals_tag = ""
+                if verdict is not None and verdict.status != "SURVIVED":
+                    fals_tag = f", `falsifier={verdict.status}`, `causal_bridge={verdict.causal_bridge_status}`"
+                    reasons_parts.extend(verdict.reasons)
+                why = "; ".join(reasons_parts)
                 lines.append(
-                    f"- **`{node.id}` ({node.title})** [`{status}`, `owner_required={node.owner_required}`]: Route to `{node.on_abstain}`. Basis: {why}"
+                    f"- **`{node.id}` ({node.title})** [`{status}`, `owner_required={node.owner_required}`{fals_tag}]: Route to `{node.on_abstain}`. Basis: {why}"
                 )
         else:
             lines.append("- _No owner-gated or abstaining nodes._")
@@ -149,9 +162,10 @@ class SkillEmitter(CompilerEmitter):
             lines.extend(["", "## Reviewer-2 Slop-Kill Ledger (Rejected / Do Not Ship)", ""])
             for item in falsification_report.slop_kill_ledger:
                 flags = ", ".join(item.get("slop_flags", [])) or "none"
+                bridge = item.get("causal_bridge_status", "N/A")
                 why = " ".join(item.get("reasons", []))
                 lines.append(
-                    f"- **`{item['node_id']}` ({item['title']})** [`{item['status']}` · flags: `{flags}`]: {why}"
+                    f"- **`{item['node_id']}` ({item['title']})** [`{item['status']}` · causal_bridge: `{bridge}` · flags: `{flags}`]: {why}"
                 )
 
         lines.extend(

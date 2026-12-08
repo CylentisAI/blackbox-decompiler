@@ -26,7 +26,18 @@ PredicateOp = Literal[
     "exists",
 ]
 CertificateStatus = Literal["PROVEN", "UNPROVEN", "ABSTAIN"]
-FalsificationStatus = Literal["SURVIVED", "KILLED_SLOP", "ABSTAIN_NO_CONTRAST"]
+FalsificationStatus = Literal[
+    "SURVIVED",
+    "KILLED_SLOP",
+    "ABSTAIN_NO_CONTRAST",
+    "ABSTAIN_CAUSAL_LEAP",
+]
+CausalBridgeStatus = Literal[
+    "VERIFIED",
+    "CAUSAL_LEAP",
+    "UNOBSERVED_HYPOTHESIS",
+    "N/A",
+]
 
 VALID_POLARITIES: frozenset[str] = frozenset({"win", "loss", "neutral", "revision"})
 VALID_OPS: frozenset[str] = frozenset(
@@ -34,7 +45,10 @@ VALID_OPS: frozenset[str] = frozenset(
 )
 VALID_CERT_STATUSES: frozenset[str] = frozenset({"PROVEN", "UNPROVEN", "ABSTAIN"})
 VALID_FALSIFICATION_STATUSES: frozenset[str] = frozenset(
-    {"SURVIVED", "KILLED_SLOP", "ABSTAIN_NO_CONTRAST"}
+    {"SURVIVED", "KILLED_SLOP", "ABSTAIN_NO_CONTRAST", "ABSTAIN_CAUSAL_LEAP"}
+)
+VALID_CAUSAL_BRIDGE_STATUSES: frozenset[str] = frozenset(
+    {"VERIFIED", "CAUSAL_LEAP", "UNOBSERVED_HYPOTHESIS", "N/A"}
 )
 
 
@@ -170,6 +184,7 @@ class DecisionNode:
     counterexample_check: str = ""
     confounder_check: str = ""
     counter_seam: str = ""
+    mechanism_domain: str = ""
     weight: float = 1.0
 
     def to_dict(self) -> dict[str, Any]:
@@ -179,12 +194,15 @@ class DecisionNode:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> DecisionNode:
+        raw_cues = data.get("cues", [])
+        if not raw_cues and data.get("cue"):
+            raw_cues = [data["cue"]]
         return cls(
             id=str(data["id"]),
             stage=str(data.get("stage", "stage-1")),
             title=str(data["title"]),
             question=str(data.get("question", "")),
-            cues=[str(c) for c in data.get("cues", [])],
+            cues=[str(c) for c in raw_cues],
             predicates=[RulePredicate.from_dict(p) for p in data.get("predicates", [])],
             on_pass=str(data.get("on_pass", "APPROVE")),
             on_fail=str(data.get("on_fail", "REJECT")),
@@ -195,6 +213,7 @@ class DecisionNode:
             counterexample_check=str(data.get("counterexample_check", "")),
             confounder_check=str(data.get("confounder_check", "")),
             counter_seam=str(data.get("counter_seam", "")),
+            mechanism_domain=str(data.get("mechanism_domain", "")),
             weight=float(data.get("weight", 1.0)),
         )
 
@@ -522,6 +541,9 @@ class FalsificationVerdict:
     has_differential_contrast: bool = True
     contrast_summary: str = ""
     confounder_status: str = "checked"
+    causal_bridge_status: CausalBridgeStatus = "VERIFIED"
+    claimed_domain: str = ""
+    observed_win_domains: list[str] = field(default_factory=list)
     slop_flags: list[str] = field(default_factory=list)
     reasons: list[str] = field(default_factory=list)
     remediation: str = ""
@@ -531,6 +553,11 @@ class FalsificationVerdict:
             raise ValueError(
                 f"Invalid falsification status {self.status!r}; "
                 f"expected one of {sorted(VALID_FALSIFICATION_STATUSES)}"
+            )
+        if self.causal_bridge_status not in VALID_CAUSAL_BRIDGE_STATUSES:
+            raise ValueError(
+                f"Invalid causal_bridge_status {self.causal_bridge_status!r}; "
+                f"expected one of {sorted(VALID_CAUSAL_BRIDGE_STATUSES)}"
             )
 
     def to_dict(self) -> dict[str, Any]:
@@ -547,6 +574,9 @@ class FalsificationVerdict:
             has_differential_contrast=bool(data.get("has_differential_contrast", True)),
             contrast_summary=str(data.get("contrast_summary", "")),
             confounder_status=str(data.get("confounder_status", "checked")),
+            causal_bridge_status=data.get("causal_bridge_status", "VERIFIED"),
+            claimed_domain=str(data.get("claimed_domain", "")),
+            observed_win_domains=[str(d) for d in data.get("observed_win_domains", [])],
             slop_flags=[str(f) for f in data.get("slop_flags", [])],
             reasons=[str(r) for r in data.get("reasons", [])],
             remediation=str(data.get("remediation", "")),
@@ -563,6 +593,7 @@ class FalsificationReport:
     gate_passed: bool
     verdicts: list[FalsificationVerdict] = field(default_factory=list)
     slop_kill_ledger: list[dict[str, Any]] = field(default_factory=list)
+    causal_leap_count: int = 0
 
     def by_node_id(self) -> dict[str, FalsificationVerdict]:
         return {v.node_id: v for v in self.verdicts}
@@ -573,6 +604,7 @@ class FalsificationReport:
             "survived_count": self.survived_count,
             "killed_slop_count": self.killed_slop_count,
             "abstain_count": self.abstain_count,
+            "causal_leap_count": self.causal_leap_count,
             "slop_kill_rate": self.slop_kill_rate,
             "gate_passed": self.gate_passed,
             "verdicts": [v.to_dict() for v in self.verdicts],
@@ -586,6 +618,7 @@ class FalsificationReport:
             survived_count=int(data["survived_count"]),
             killed_slop_count=int(data["killed_slop_count"]),
             abstain_count=int(data["abstain_count"]),
+            causal_leap_count=int(data.get("causal_leap_count", 0)),
             slop_kill_rate=float(data.get("slop_kill_rate", 0.0)),
             gate_passed=bool(data.get("gate_passed", False)),
             verdicts=[FalsificationVerdict.from_dict(v) for v in data.get("verdicts", [])],

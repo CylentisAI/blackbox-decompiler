@@ -26,7 +26,9 @@ from engine.schema import (
 
 
 def _render_evaluator_source(
-    graph: DecisionGraph, cert_report: CertificateReport
+    graph: DecisionGraph,
+    cert_report: CertificateReport,
+    falsification_report: FalsificationReport | None = None,
 ) -> str:
     payload = {
         "case_id": graph.case_id,
@@ -34,6 +36,11 @@ def _render_evaluator_source(
         "version": graph.version,
         "nodes": [n.to_dict() for n in graph.nodes],
         "certificates": {c.node_id: c.to_dict() for c in cert_report.certificates},
+        "falsification": (
+            {v.node_id: v.to_dict() for v in falsification_report.verdicts}
+            if falsification_report is not None
+            else {}
+        ),
         "gate_passed": cert_report.gate_passed,
     }
     serialized = json.dumps(payload, indent=2, ensure_ascii=False)
@@ -140,10 +147,15 @@ def _eval_predicate(pred: dict[str, Any], inputs: dict[str, Any]) -> dict[str, A
     }}
 
 
-def evaluate(inputs: dict[str, Any], enforce_certificates: bool = True) -> dict[str, Any]:
-    """Evaluate inputs against the compiled DecisionGraph and certificate guards."""
+def evaluate(
+    inputs: dict[str, Any],
+    enforce_certificates: bool = True,
+    enforce_falsification: bool = False,
+) -> dict[str, Any]:
+    """Evaluate inputs against the compiled DecisionGraph, certificate, and falsification guards."""
     nodes = COMPILED_CONTRACT["nodes"]
     certs = COMPILED_CONTRACT["certificates"]
+    verdicts = COMPILED_CONTRACT.get("falsification", {{}})
     node_map = {{n["id"]: n for n in nodes}}
     ordered_ids = [n["id"] for n in nodes]
 
@@ -194,6 +206,28 @@ def evaluate(inputs: dict[str, Any], enforce_certificates: bool = True) -> dict[
                     "node_id": node_id,
                     "status": "ABSTAIN",
                     "reason": f"Certificate guard blocked execution (status={{cert.get('status')}})",
+                    "routed_to": final_decision,
+                }}
+            )
+            if final_decision in node_map and final_decision not in visited:
+                idx = ordered_ids.index(final_decision)
+                continue
+            break
+
+        verdict = verdicts.get(node_id)
+        if enforce_falsification and verdict and verdict.get("status") != "SURVIVED":
+            node_outcomes[node_id] = "ABSTAIN"
+            abstained = True
+            owner_escalations.append(node_id)
+            final_decision = node.get("on_abstain") or "ABSTAIN"
+            node_traces.append(
+                {{
+                    "node_id": node_id,
+                    "status": "ABSTAIN",
+                    "reason": (
+                        f"Reviewer-2 falsifier blocked execution "
+                        f"(status={{verdict.get('status')}}, causal_bridge={{verdict.get('causal_bridge_status')}})"
+                    ),
                     "routed_to": final_decision,
                 }}
             )
@@ -390,7 +424,7 @@ class EvaluatorEmitter(CompilerEmitter):
         test_path = out_dir / "test_replay_regression.py"
 
         eval_path.write_text(
-            _render_evaluator_source(graph, cert_report),
+            _render_evaluator_source(graph, cert_report, falsification_report),
             encoding="utf-8",
         )
         test_path.write_text(

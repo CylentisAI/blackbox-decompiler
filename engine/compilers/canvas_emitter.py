@@ -72,6 +72,9 @@ class CanvasEmitter(CompilerEmitter):
                     "question": node.question,
                     "status": cert.status if cert else "UNPROVEN",
                     "falsification_status": verdict.status if verdict else "SURVIVED",
+                    "causal_bridge_status": verdict.causal_bridge_status if verdict else "N/A",
+                    "claimed_domain": verdict.claimed_domain if verdict else node.mechanism_domain,
+                    "observed_win_domains": verdict.observed_win_domains if verdict else [],
                     "specificity_score": verdict.specificity_score if verdict else None,
                     "contrast_summary": verdict.contrast_summary if verdict else "",
                     "confounder_check": node.confounder_check,
@@ -107,6 +110,9 @@ class CanvasEmitter(CompilerEmitter):
             ),
             "falsifier_abstain": (
                 falsification_report.abstain_count if falsification_report else 0
+            ),
+            "falsifier_causal_leap": (
+                falsification_report.causal_leap_count if falsification_report else 0
             ),
             "replay_accuracy_pct": (
                 round(replay_report.accuracy * 100, 1) if replay_report else None
@@ -377,7 +383,7 @@ document.getElementById("gate-badge").innerHTML = t.gate_passed
 
 const metrics = [
   {{ label: "Proven Certificates", val: `${{t.proven_count}} / ${{t.total_nodes}}`, sub: `${{t.abstain_count}} abstain · ${{t.unproven_count}} unproven` }},
-  {{ label: "Reviewer-2 Slop Filter", val: `${{t.falsifier_survived}} survived`, sub: `${{t.falsifier_killed}} killed slop · ${{t.falsifier_abstain}} no-contrast` }},
+  {{ label: "Reviewer-2 Slop Filter", val: `${{t.falsifier_survived}} survived`, sub: `${{t.falsifier_killed}} killed slop · ${{t.falsifier_abstain}} no-contrast · ${{t.falsifier_causal_leap}} causal-leap` }},
   {{ label: "Replay Accuracy", val: t.replay_accuracy_pct === null ? "N/A" : `${{t.replay_accuracy_pct}}%`, sub: t.abstention_rate_pct === null ? "No replay run" : `Abstention ${{t.abstention_rate_pct}}%` }},
   {{ label: "False Positive Rate", val: t.false_positive_rate_pct === null ? "N/A" : `${{t.false_positive_rate_pct}}%`, sub: "Blind shadow replay" }},
   {{ label: "Contradictions Found", val: String(t.contradictions_count), sub: "Xref actor/rule audit" }},
@@ -405,7 +411,12 @@ function renderNodes(filter) {{
           <div class="card-stage">${{esc(n.stage)}} · ${{esc(n.id)}}</div>
           <div class="card-title">${{esc(n.title)}}</div>
         </div>
-        <span class="pill pill-${{esc(n.status)}}">${{esc(n.status)}}</span>
+        <div>
+          <span class="pill pill-${{esc(n.status)}}">${{esc(n.status)}}</span>
+          ${{n.falsification_status && n.falsification_status !== "SURVIVED"
+            ? `<span class="pill pill-${{n.falsification_status === "KILLED_SLOP" ? "UNPROVEN" : "ABSTAIN"}}" style="margin-left:6px">${{esc(n.falsification_status)}}</span>`
+            : ""}}
+        </div>
       </div>
       <div class="card-q">${{esc(n.question)}}</div>
       <div class="code-list">${{
@@ -418,7 +429,7 @@ function renderNodes(filter) {{
         <div class="route-box"><span>On Fail</span><strong>${{esc(n.on_fail)}}</strong></div>
         <div class="route-box"><span>On Abstain</span><strong>${{esc(n.on_abstain)}}</strong></div>
       </div>
-      <div class="meta-line"><strong>Xref Evidence:</strong> ${{n.evidence_count}} obs · <strong>Owner Gate:</strong> ${{n.owner_required ? "Yes" : "No"}} · <strong>Specificity:</strong> ${{n.specificity_score === null ? "—" : Math.round(n.specificity_score * 100) + "%"}}</div>
+      <div class="meta-line"><strong>Xref Evidence:</strong> ${{n.evidence_count}} obs · <strong>Owner Gate:</strong> ${{n.owner_required ? "Yes" : "No"}} · <strong>Specificity:</strong> ${{n.specificity_score === null ? "—" : Math.round(n.specificity_score * 100) + "%"}} · <strong>Causal Bridge:</strong> ${{esc(n.causal_bridge_status || "N/A")}}${{n.claimed_domain ? ` (${{esc(n.claimed_domain)}})` : ""}}</div>
       <div class="meta-line"><strong>Obligation:</strong> ${{esc(n.obligation || "—")}}</div>
       <div class="meta-line"><strong>Counterexample:</strong> ${{esc(n.counterexample_check || "—")}}</div>
       ${{n.confounder_check ? `<div class="meta-line"><strong>Confounder Check:</strong> ${{esc(n.confounder_check)}}</div>` : ""}}
@@ -462,11 +473,12 @@ if (!DATA.slop_kill_ledger || !DATA.slop_kill_ledger.length) {{
   sPanel.innerHTML = '<div class="empty">All candidate hypotheses survived Reviewer-2 falsification (0 tourist/slop claims killed).</div>';
 }} else {{
   sPanel.innerHTML = `<table>
-    <thead><tr><th>Node</th><th>Verdict</th><th>Generality Risk</th><th>Slop Flags</th><th>Why Killed / Downgraded</th><th>Remediation</th></tr></thead>
+    <thead><tr><th>Node</th><th>Verdict</th><th>Causal Bridge</th><th>Generality Risk</th><th>Slop Flags</th><th>Why Killed / Downgraded</th><th>Remediation</th></tr></thead>
     <tbody>${{DATA.slop_kill_ledger.map(s => `
       <tr>
         <td><code>${{esc(s.node_id)}}</code><br/><span class="meta-line">${{esc(s.title)}}</span></td>
         <td><span class="pill pill-${{s.status === "KILLED_SLOP" ? "UNPROVEN" : "ABSTAIN"}}">${{esc(s.status)}}</span></td>
+        <td><code>${{esc(s.causal_bridge_status || "N/A")}}</code>${{s.claimed_domain ? `<br/><span class="meta-line">${{esc(s.claimed_domain)}}</span>` : ""}}</td>
         <td>${{Math.round((s.generality_risk || 0) * 100)}}%</td>
         <td><code>${{esc((s.slop_flags || []).join(", "))}}</code></td>
         <td>${{esc((s.reasons || []).join(" "))}}</td>

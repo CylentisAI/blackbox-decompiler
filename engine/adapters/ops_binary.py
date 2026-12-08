@@ -59,6 +59,11 @@ def _infer_cue_from_line(line: str) -> str:
         return "credit_or_deposit_terms"
     if "custom" in low or "engineering" in low or "spec" in low:
         return "custom_spec_review"
+    if any(
+        tok in low
+        for tok in ("outreach", "cold email", "positive reply", "replied", "booked call", "meeting booked", "demo booked")
+    ):
+        return "outreach_response"
     return "operational_judgment"
 
 
@@ -279,6 +284,7 @@ class OpsBinaryAdapter(BinaryAdapter):
             row_id = (
                 row.get("quote_id")
                 or row.get("job_id")
+                or row.get("send_id")
                 or row.get("id")
                 or f"row_{idx}"
             )
@@ -286,11 +292,13 @@ class OpsBinaryAdapter(BinaryAdapter):
                 row.get("approver")
                 or row.get("estimator")
                 or row.get("owner")
+                or row.get("prospect")
                 or row.get("actor")
                 or "ledger_system"
             )
             decision = str(
                 row.get("decision")
+                or row.get("reply_status")
                 or row.get("status")
                 or row.get("outcome")
                 or "recorded"
@@ -319,10 +327,36 @@ class OpsBinaryAdapter(BinaryAdapter):
                 cues_hit.append("ledger_record")
 
             dec_upper = decision.upper()
-            if any(tok in dec_upper for tok in ("APPROV", "WON", "PASS", "ACCEPT")):
-                polarity = "win"
-            elif any(tok in dec_upper for tok in ("REJECT", "LOST", "DECLIN", "FAIL", "HOLD")):
+            if any(
+                tok in dec_upper
+                for tok in (
+                    "NO_REPLY",
+                    "NOT_BOOKED",
+                    "UNSUBSCRIB",
+                    "BOUNCED",
+                    "GHOSTED",
+                    "REJECT",
+                    "LOST",
+                    "DECLIN",
+                    "FAIL",
+                    "HOLD",
+                )
+            ):
                 polarity = "loss"
+            elif any(
+                tok in dec_upper
+                for tok in (
+                    "APPROV",
+                    "WON",
+                    "PASS",
+                    "ACCEPT",
+                    "BOOKED",
+                    "REPLIED",
+                    "POSITIVE_REPLY",
+                    "CONVERTED",
+                )
+            ):
+                polarity = "win"
             elif any(tok in dec_upper for tok in ("REVIS", "OVERRID", "ESCALAT")):
                 polarity = "revision"
             else:
@@ -386,10 +420,12 @@ class OpsBinaryAdapter(BinaryAdapter):
         after_text = after_path.read_text(encoding="utf-8", errors="replace")
 
         structural_diffs: list[dict[str, Any]] = []
+        is_structured_diff = False
         if before_path.suffix.lower() == ".json" and after_path.suffix.lower() == ".json":
             before_obj = json.loads(before_text)
             after_obj = json.loads(after_text)
             if isinstance(before_obj, dict) and isinstance(after_obj, dict):
+                is_structured_diff = True
                 all_keys = sorted(set(before_obj) | set(after_obj))
                 for key in all_keys:
                     old_val = before_obj.get(key)
@@ -421,7 +457,10 @@ class OpsBinaryAdapter(BinaryAdapter):
             kind="before_snapshot",
             metadata={"paired_with": after_path.name},
             excerpt=before_text[:300],
-            extracted_signals={"diff_count": len(structural_diffs)},
+            extracted_signals={
+                "diff_count": len(structural_diffs),
+                "is_structured_diff": is_structured_diff,
+            },
         )
         after_art = self.build_artifact(
             adapter=self.name,
@@ -430,7 +469,10 @@ class OpsBinaryAdapter(BinaryAdapter):
             kind="after_revision",
             metadata={"paired_with": before_path.name},
             excerpt=after_text[:300],
-            extracted_signals={"structural_diffs": structural_diffs},
+            extracted_signals={
+                "structural_diffs": structural_diffs,
+                "is_structured_diff": is_structured_diff,
+            },
         )
 
         observations: list[Observation] = []
